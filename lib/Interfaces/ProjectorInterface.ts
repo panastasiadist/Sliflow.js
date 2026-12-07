@@ -86,6 +86,15 @@ export default interface ProjectorInterface {
     project(offset: number, shift: boolean): void;
 
     /**
+     * Synchronously re-projects the current slide using the current slide length, keeping it aligned with the viewing
+     * area. Should be called after the slide length has changed (see setDimensions()). Unlike switch(), it does not
+     * perform a slide transition and does not wait for the next browser repaint.
+     *
+     * @since 0.2.1
+     */
+    realign(): void;
+
+    /**
      * Has the Projector perform all necessary operations so the slide indicated by the given index is considered to be
      * the current one.
      *

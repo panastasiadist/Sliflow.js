@@ -319,6 +319,29 @@ describe('Projector', () => {
         });
 
         it.each([
+            ['Horizontal', true, false, -1200],
+            ['Horizontal, RTL', true, true, 1200],
+            ['Vertical', false, false, -600],
+        ])(
+            'should synchronously re-project the current slide using the current slide length on realign - %s',
+            (_mode: string, isHorizontal: boolean, isRTL: boolean, expectedOffset: number) => {
+                // Setup
+                setupRuntimeOperation(isRTL, isHorizontal);
+                projector.setDimensions();
+                projector.setCurrentSlideIndex(2);
+                jest.clearAllMocks();
+
+                // Execute
+                projector.realign();
+
+                // Verify
+                expect(mockProjectionStrategy.project).toHaveBeenCalledTimes(1);
+                expect(mockProjectionStrategy.project).toHaveBeenCalledWith(expectedOffset);
+                expect(projector.getCurrentOffset()).toBe(expectedOffset);
+            },
+        );
+
+        it.each([
             [-100, 100, 0],
             [0, 100, 100],
             [100, 100, 200],

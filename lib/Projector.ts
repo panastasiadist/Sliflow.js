@@ -136,6 +136,12 @@ export default class Projector implements ProjectorInterface {
         this.projectionStrategy.project(targetOffset);
     }
 
+    realign(): void {
+        const coefficient = this.getRuntime().getDirectionCoefficient();
+
+        this.project(this.currentSlideIndex * this.slideLength * coefficient, false);
+    }
+
     setCurrentSlide(slideIndex: number): void {
         const targetSlideIndex = modulo(slideIndex, this.getSlides().length);
         const activeSlides = this.getSlides();
