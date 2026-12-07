@@ -77,6 +77,10 @@ or another HTML structure. They are recognized by the **`sliflow-slide`** class.
 - In horizontal (vertical) mode, the width (height) of the Slides equals the width (height) of the Projector's viewing
   area.
 - In horizontal mode, all Slides have equal height, derived from the Slide with the greatest height.
+- Slides are laid out edge to edge. Any padding or border set on a Slide is included in its width (height), and
+  Slide margins are reset. Spacing between Slides, such as a `gap` on the Projector or margins on the Slides, is not
+  supported and causes Slides to be misaligned. To visually space out Slides, use padding inside the Slide
+  instead.
 - To avoid showing Slides in a inconsistent state while their Sliflow instance is loading, they **remain hidden** until
   the Sliflow instance is loaded.
   :::
