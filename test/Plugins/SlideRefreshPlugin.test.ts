@@ -48,6 +48,32 @@ describe('SlideRefreshPlugin', () => {
         currentSlideIndex = slides.findIndex((slide) => slide.getIsCurrent());
     }
 
+    /**
+     * Creates a 'childList' mutation record for the stage element, with arbitrary added or removed nodes (e.g. text
+     * nodes).
+     */
+    function createChildListRecord(addedNodes: Node[], removedNodes: Node[]): MutationRecord {
+        const toNodeList = (nodes: Node[]) => {
+            const fragment = document.createDocumentFragment();
+            nodes.forEach((node) => fragment.appendChild(node));
+            return fragment.childNodes;
+        };
+
+        return {
+            ...createMutationRecord('childList', stageElement),
+            addedNodes: toNodeList(addedNodes),
+            removedNodes: toNodeList(removedNodes),
+        };
+    }
+
+    function fireSlideAttributeMutation(slideElement: HTMLElement): void {
+        slideElement.setAttribute('class', 'new-class');
+
+        fireMutationObserverCallbacks(slideElement, [
+            createMutationRecord('attributes', slideElement, 'class', null, null, 'old-class'),
+        ]);
+    }
+
     beforeAll(() => {
         mockBundle = createPluginMockBundle();
 
@@ -98,21 +124,174 @@ describe('SlideRefreshPlugin', () => {
         resetMutationObserverCallbacks();
     });
 
-    it('does not refresh slides when slide switching is in progress', () => {
-        // Setup
-        currentSlides.splice(0);
+    describe('changes during slide switching', () => {
+        it('should defer a refresh requested while slide switching is in progress until switching finishes', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            plugin.init();
 
-        // Execute
-        plugin.init();
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            fireResizeObserverCallbacks(document.documentElement, 500, 500);
 
-        mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
 
-        fireResizeObserverCallbacks(document.documentElement, 500, 500);
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
 
-        mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith(0);
+        });
 
-        // Verify
-        expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+        it('should carry out multiple refreshes deferred during the same switching only once', () => {
+            // Setup
+            const slideElement = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement);
+            plugin.init();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            fireResizeObserverCallbacks(document.documentElement, 500, 500);
+            fireSlideAttributeMutation(slideElement);
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not refresh when switching finishes if no refresh has been deferred', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            plugin.init();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+        });
+
+        it('should defer the refresh due to a slide attribute modification while switching is in progress', () => {
+            // Setup
+            const slideElement = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement);
+            plugin.init();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            fireSlideAttributeMutation(slideElement);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+        });
+
+        it('should observe a slide added while slide switching is in progress and defer the refresh', () => {
+            // Setup
+            const slideElement1 = document.createElement('div');
+            const slideElement2 = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement1);
+            plugin.init();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            setupSlides(1, true, -1, 'append', slideElement2);
+            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+            expect(mockBundle.bus.notify).toHaveBeenCalledWith(BusEvent.SLIDES_UPDATED);
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+
+            // Execute
+            // The added slide should be observed for attribute modifications.
+            fireSlideAttributeMutation(slideElement2);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe('slide observation bookkeeping', () => {
+        it('should not throw on the removal of an element that has never been observed', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            plugin.init();
+
+            // Execute & Verify
+            expect(() =>
+                fireMutationObserverCallbacks(stageElement, [
+                    createChildListRecord([], [document.createElement('div')]),
+                ]),
+            ).not.toThrow();
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not throw on the addition or removal of text nodes', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            plugin.init();
+
+            // Execute & Verify
+            expect(() =>
+                fireMutationObserverCallbacks(stageElement, [
+                    createChildListRecord([document.createTextNode(' ')], [document.createTextNode(' ')]),
+                ]),
+            ).not.toThrow();
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+        });
+
+        it('should stop observing a removed slide', () => {
+            // Setup
+            const slideElement1 = document.createElement('div');
+            const slideElement2 = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement1);
+            setupSlides(1, true, -1, 'append', slideElement2);
+            plugin.init();
+
+            currentSlides.splice(1);
+            fireMutationObserverCallbacks(stageElement, [createChildListRecord([], [slideElement2])]);
+            jest.clearAllMocks();
+
+            // Execute
+            fireSlideAttributeMutation(slideElement2);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+        });
+
+        it('should observe a slide only once, even if reported as added more than once', () => {
+            // Setup
+            const slideElement1 = document.createElement('div');
+            const slideElement2 = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement1);
+            plugin.init();
+
+            setupSlides(1, true, -1, 'append', slideElement2);
+            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
+            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
+            jest.clearAllMocks();
+
+            // Execute
+            fireSlideAttributeMutation(slideElement2);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('viewport resize', () => {

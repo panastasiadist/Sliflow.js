@@ -24,6 +24,14 @@ export default class SlideRefreshPlugin extends PluginBase {
      */
     private projecting = false;
 
+    /**
+     * Indicates whether a refresh has been requested while a projection operation was happening, in which case it is
+     * carried out once the projection operation finishes.
+     *
+     * @since 0.2.1
+     */
+    private refreshPending = false;
+
     init(): void {
         this.bus.subscribe(BusEvent.TRANSITIONING_STARTED, () => {
             this.projecting = true;
@@ -31,16 +39,17 @@ export default class SlideRefreshPlugin extends PluginBase {
 
         this.bus.subscribe(BusEvent.TRANSITIONING_FINISHED, () => {
             this.projecting = false;
+
+            // Carry out any refresh that was deferred while projecting.
+            if (this.refreshPending) {
+                this.refresh();
+            }
         });
 
         // Set up attribute mutation observation for all slides.
         this.projector.getSlides(false).forEach((slide) => {
             this.setSlideObservation(slide.getElement(), true);
         });
-
-        // Respond to document / viewport resize events (like CSS adjustments).
-        // Ignore the initial callback from the observe() function of the ResizeObserver, which reports the slider's
-        // original dimensions.
 
         // Respond to document / viewport resize events (like CSS adjustments).
         // Ignore the initial callback from the observe() function of the ResizeObserver, which reports the slider's
@@ -61,11 +70,6 @@ export default class SlideRefreshPlugin extends PluginBase {
      * @param records - The array of mutation records.
      */
     private handleSlideMutations(records: MutationRecord[]): void {
-        if (this.projecting) {
-            // See refresh() for the rationale behind this check.
-            return;
-        }
-
         const attributeRecords = records.filter((record) => record.type === 'attributes');
         const classRecord = attributeRecords.find((record) => record.attributeName === 'class');
         const styleRecord = attributeRecords.find((record) => record.attributeName === 'style');
@@ -86,16 +90,13 @@ export default class SlideRefreshPlugin extends PluginBase {
      * @param records - The array of mutation records.
      */
     private handleStageMutations(records: MutationRecord[]): void {
-        if (this.projecting) {
-            // See refresh() for the rationale behind this check.
-            return;
-        }
-
         const childListRecords = records.filter((record) => record.type === 'childList');
 
+        // The observation of the added or removed elements is always kept up to date, even while projecting, so that
+        // no element remains unobserved (or observed after its removal). Only the refresh itself may be deferred.
         childListRecords.forEach((record) => {
-            Array.from(record.addedNodes).forEach((node) => this.setSlideObservation(node as HTMLElement, true));
-            Array.from(record.removedNodes).forEach((node) => this.setSlideObservation(node as HTMLElement, false));
+            Array.from(record.addedNodes).forEach((node) => this.setSlideObservation(node, true));
+            Array.from(record.removedNodes).forEach((node) => this.setSlideObservation(node, false));
         });
 
         this.refresh();
@@ -111,10 +112,14 @@ export default class SlideRefreshPlugin extends PluginBase {
      */
     private refresh(): void {
         // Don't request the Projector to carry out slide-related operations (which may impact performance or lead to
-        // infinite function call recursion) while it's in the middle of a projection procedure.
+        // infinite function call recursion) while it's in the middle of a projection procedure. Instead, defer the
+        // refresh until the projection procedure finishes, so that no change is lost.
         if (this.projecting) {
+            this.refreshPending = true;
             return;
         }
+
+        this.refreshPending = false;
 
         this.projector.setSlides();
 
@@ -138,31 +143,36 @@ export default class SlideRefreshPlugin extends PluginBase {
 
     /**
      * Enables or disables the observation of slide HTML elements for attribute changes that could necessitate a refresh
-     * of the Projector's slide information.
+     * of the Projector's slide information. Nodes other than elements (e.g. text nodes) are ignored.
      *
      * @since 0.1.0
-     * @param element - The element to observe.
+     * @param node - The node to observe.
      * @param shouldBeObserved - Indicates whether observation should be enabled or disabled.
      */
-    private setSlideObservation(element: HTMLElement, shouldBeObserved: boolean): void {
-        if (shouldBeObserved) {
-            const observer = new MutationObserver((records) => this.handleSlideMutations(records));
-
-            observer.observe(element as Node, {
-                attributes: true,
-                attributeOldValue: true,
-                attributeFilter: ['class', 'style'],
-            });
-
-            this.elementToMutationObserver.set(element, observer);
-        } else {
-            // If a request to remove a MutationObserver from an element is made, this MutationObserver has definitely
-            // been created and stored for this element previously. Disconnect and remove it.
-            const observer = this.elementToMutationObserver.get(element) as MutationObserver;
-
-            observer.disconnect();
-
-            this.elementToMutationObserver.delete(element);
+    private setSlideObservation(node: Node, shouldBeObserved: boolean): void {
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+            return;
         }
+
+        const element = node as HTMLElement;
+
+        // Stop any existing observation first, so that an element is never observed more than once (e.g. when it is
+        // reported as added again). Elements that have never been observed are disregarded.
+        this.elementToMutationObserver.get(element)?.disconnect();
+        this.elementToMutationObserver.delete(element);
+
+        if (!shouldBeObserved) {
+            return;
+        }
+
+        const observer = new MutationObserver((records) => this.handleSlideMutations(records));
+
+        observer.observe(element, {
+            attributes: true,
+            attributeOldValue: true,
+            attributeFilter: ['class', 'style'],
+        });
+
+        this.elementToMutationObserver.set(element, observer);
     }
 }
