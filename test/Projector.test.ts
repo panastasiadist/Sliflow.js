@@ -16,12 +16,21 @@ describe('Projector', () => {
     let projector: Projector;
     let sliderElement: HTMLElement;
 
-    function testDimensions() {
-        expect(projector.getSlideLength()).toBe(mockRuntime.getSliderElement().getBoundingClientRect().width);
-        expect(projector.getOffsetInterval()).toBe(projector.getSlideLength() * (projector.getSlides().length - 1));
+    // Dimensions of the projector element's content box, set by its inline style.
+    const PROJECTOR_WIDTH = 600;
+    const PROJECTOR_HEIGHT = 300;
 
-        projector.getSlides(false).forEach((slide) => {
-            expect(slide.setLength).toHaveBeenCalledWith(projector.getSlideLength(), true);
+    function testDimensions(isHorizontal: boolean) {
+        const expectedLength = isHorizontal ? PROJECTOR_WIDTH : PROJECTOR_HEIGHT;
+
+        expect(projector.getSlideLength()).toBe(expectedLength);
+        expect(projector.getOffsetInterval()).toBe(expectedLength * (projector.getSlides().length - 1));
+
+        // All slides, active and inactive, should be sized according to the orientation.
+        expect(Slide.prototype.setLength).toHaveBeenCalledTimes(projector.getSlides(false).length);
+
+        (Slide.prototype.setLength as jest.Mock).mock.calls.forEach((args) => {
+            expect(args).toEqual([expectedLength, isHorizontal]);
         });
     }
 
@@ -55,7 +64,7 @@ describe('Projector', () => {
     beforeEach(() => {
         sliderElement = document.createElement('div');
         sliderElement.innerHTML = `
-            <div class="${HtmlClass.PROJECTOR}">
+            <div class="${HtmlClass.PROJECTOR}" style="width: ${PROJECTOR_WIDTH}px; height: ${PROJECTOR_HEIGHT}px">
                 <div class="${HtmlClass.STAGE}">
                     <div class="${HtmlClass.SLIDE}"></div>
                     <div class="${HtmlClass.SLIDE}"></div>
@@ -106,9 +115,13 @@ describe('Projector', () => {
         ])('should initialize properly - %s', (_description: string, isHorizontal: boolean, isRTL: boolean) => {
             // Setup
             setupRuntimeOperation(isRTL, isHorizontal);
+            jest.clearAllMocks();
 
-            // Execute & Verify
-            testDimensions();
+            // Execute
+            projector = new Projector(mockRuntime, new Bus());
+
+            // Verify
+            testDimensions(isHorizontal);
             expect(projector.getSlides().length).toBe(3);
         });
 
@@ -120,12 +133,49 @@ describe('Projector', () => {
         ])('should calculate dimensions - %s', (_mode: string, isHorizontal: boolean, isRTL: boolean) => {
             // Setup
             setupRuntimeOperation(isRTL, isHorizontal);
+            jest.clearAllMocks();
 
             // Execute
             projector.setDimensions();
 
             // Verify
-            testDimensions();
+            testDimensions(isHorizontal);
+        });
+
+        it.each([
+            ['Horizontal', true],
+            ['Vertical', false],
+        ])(
+            "should derive the slide length from the projector element's content box, not the slider element - %s",
+            (_mode: string, isHorizontal: boolean) => {
+                // Setup
+                setupRuntimeOperation(false, isHorizontal);
+                sliderElement.setAttribute('style', 'width: 900px; height: 500px; padding: 10px; border: 5px solid');
+                projector
+                    .getProjectorElement()
+                    .setAttribute(
+                        'style',
+                        `width: ${PROJECTOR_WIDTH}px; height: ${PROJECTOR_HEIGHT}px; padding: 20px; border: 2px solid`,
+                    );
+
+                // Execute
+                projector.setDimensions();
+
+                // Verify
+                expect(projector.getSlideLength()).toBe(isHorizontal ? PROJECTOR_WIDTH : PROJECTOR_HEIGHT);
+            },
+        );
+
+        it('should set a slide length of 0 when the projector element is not rendered', () => {
+            // Setup
+            projector.getProjectorElement().setAttribute('style', 'display: none');
+
+            // Execute
+            projector.setDimensions();
+
+            // Verify
+            expect(projector.getSlideLength()).toBe(0);
+            expect(projector.getOffsetInterval()).toBe(0);
         });
 
         it(`should find a projector element with the class "${HtmlClass.PROJECTOR}"`, () => {

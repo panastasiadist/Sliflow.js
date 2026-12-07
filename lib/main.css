@@ -27,6 +27,15 @@
     flex: 1;
 }
 
+/*
+ * The projector is the viewing area of the slider and is measured to determine the length of the slides. Keep it as
+ * wide as the space available to it within the slider, letting the slides overflow it, instead of having it expand to
+ * the width of all slides combined (the default min-width: auto of flex items).
+ */
+.sliflow-projector {
+    min-width: 0;
+}
+
 .sliflow[data-sliflow-orientation-mode="vertical"] .sliflow-projector,
 .sliflow[data-sliflow-orientation-mode="vertical"] .sliflow-stage {
     width: 100%;

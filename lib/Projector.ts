@@ -1,6 +1,7 @@
 import Slide from './Slide';
 import BusEvent from './Enums/BusEvent';
 import modulo from './Utilities/modulo';
+import getContentBoxLength from './Utilities/getContentBoxLength';
 import BusInterface from './Interfaces/BusInterface';
 import RuntimeInterface from './Interfaces/RuntimeInterface';
 import executeUIFunctions from './Utilities/executeUIFunctions';
@@ -151,10 +152,13 @@ export default class Projector implements ProjectorInterface {
     }
 
     setDimensions(): void {
-        const rect = this.sliderElement.getBoundingClientRect();
         const isHorizontal = this.getRuntime().getIsHorizontal();
 
-        this.slideLength = isHorizontal ? rect.width : rect.height;
+        // The projector element is the viewing area of the slider, hence each slide should be exactly as long as the
+        // projector's content box. Measuring it (rather than the slider element's bounding rectangle) excludes the
+        // slider's padding and border and any other elements laid out next to the projector, and is not affected by
+        // CSS transforms applied to the slider or its ancestors.
+        this.slideLength = getContentBoxLength(this.projectorElement, isHorizontal);
         this.offsetIntervalInPixels = this.slideLength * (this.getSlides().length - 1);
         this.slides.forEach((slide) => slide.setLength(this.slideLength, isHorizontal));
     }
