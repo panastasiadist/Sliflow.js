@@ -17,6 +17,7 @@
   attribute contains values with semicolons or colons, such as `url()` values.
 - A slider with a single active slide not getting the `sliflow-end` class, along with `sliflow-start`.
 - The `sliflow-utility-transition-ease-in-out` class applying a `linear` timing function instead of `ease-in-out`.
+- Timed transitions occurring every other interval, i.e. slides switching half as often as configured.
 
 ## 0.1.1 - May 16, 2024
 
