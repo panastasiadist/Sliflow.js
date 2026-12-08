@@ -35,9 +35,7 @@ function setupSlides(bundle: PluginMockBundle, slides: Slide[], isRTL = false): 
 }
 
 class LoopProjectionStrategyTest extends ProjectionStrategyTest {
-    constructor() {
-        super();
-
+    protected defineCustomProjectionTests(): void {
         it('should reset (set to 0) the offset of inactive slides', () => {
             const { projector } = this.mockBundle;
 
