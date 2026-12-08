@@ -50,6 +50,38 @@ describe('Slide', () => {
     );
 
     it.each([
+        ['width', 'height', true],
+        ['height', 'width', false],
+    ])(
+        'setLength sets the %s and clears the %s of the HTML element',
+        (dimension: string, otherDimension: string, isWidth: boolean) => {
+            // Setup
+            slide.setLength(200, !isWidth);
+
+            // Execute
+            slide.setLength(300, isWidth);
+
+            // Verify
+            expect(element.style.getPropertyValue(dimension)).toBe('300px');
+            expect(element.style.getPropertyValue(otherDimension)).toBe('');
+        },
+    );
+
+    it.each([
+        ['width', true],
+        ['height', false],
+    ])('setLength clears the %s of the HTML element given a length of 0', (dimension: string, isWidth: boolean) => {
+        // Setup
+        slide.setLength(300, isWidth);
+
+        // Execute
+        slide.setLength(0, isWidth);
+
+        // Verify
+        expect(element.style.getPropertyValue(dimension)).toBe('');
+    });
+
+    it.each([
         ['X', 300, 'translateX(300px)'],
         ['Y', 300, 'translateY(300px)'],
     ])(

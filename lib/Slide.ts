@@ -20,13 +20,6 @@ export default class Slide {
     private readonly element: HTMLElement;
 
     /**
-     * Represents the height of the slide's HTMLElement in pixels.
-     *
-     * @since 0.1.0
-     */
-    private height: number = 0;
-
-    /**
      * Indicates whether the slide is active or not.
      *
      * @since 0.1.0
@@ -39,13 +32,6 @@ export default class Slide {
      * @since 0.1.0
      */
     private offset: number = 0;
-
-    /**
-     * Represents the width of the slide's HTMLElement in pixels.
-     *
-     * @since 0.1.0
-     */
-    private width: number = 0;
 
     /**
      * Constructor for this class.
@@ -125,10 +111,10 @@ export default class Slide {
      * @param isWidth - If true, the method sets the width; otherwise, it sets the height.
      */
     setLength(amount: number, isWidth: boolean): void {
-        this.width = isWidth ? amount : 0;
-        this.height = isWidth ? 0 : amount;
-        this.element.style.width = this.width > 0 ? `${amount}px` : '';
-        this.element.style.height = this.height > 0 ? `${amount}px` : '';
+        const length = amount > 0 ? `${amount}px` : '';
+
+        this.element.style.width = isWidth ? length : '';
+        this.element.style.height = isWidth ? '' : length;
     }
 
     /**

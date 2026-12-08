@@ -199,6 +199,18 @@ describe('SwipePlugin', () => {
         );
     });
 
+    it.each([['touchstart'], ['touchmove']])('registers a passive "%s" event listener', (eventType: string) => {
+        // Setup
+        const addEventListenerSpy = jest.spyOn(projectorElement, 'addEventListener');
+        mockConfig({ swipe: 'true' });
+
+        // Execute
+        plugin.init();
+
+        // Verify
+        expect(addEventListenerSpy).toHaveBeenCalledWith(eventType, expect.any(Function), { passive: true });
+    });
+
     describe("when a gesture's lifecycle is not complete", () => {
         it.each([
             ['horizontal mouse', GestureEvent.MouseMove, true],

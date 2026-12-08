@@ -47,11 +47,6 @@ export default class Projector implements ProjectorInterface {
     /**
      * @since 0.1.0
      */
-    private sliderElement: HTMLElement;
-
-    /**
-     * @since 0.1.0
-     */
     private slides: Slide[] = [];
 
     /**
@@ -78,9 +73,7 @@ export default class Projector implements ProjectorInterface {
         private readonly runtime: RuntimeInterface,
         private readonly bus: BusInterface,
     ) {
-        this.sliderElement = runtime.getSliderElement();
-
-        const projectorElement = this.sliderElement.querySelector('.sliflow-projector') as HTMLElement | null;
+        const projectorElement = runtime.getSliderElement().querySelector('.sliflow-projector') as HTMLElement | null;
 
         if (!projectorElement) {
             throw new Error('A projector element is required');

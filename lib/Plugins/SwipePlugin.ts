@@ -1,6 +1,5 @@
 import HtmlClass from '../Enums/HtmlClass';
 import PluginBase from '../Base/PluginBase';
-import isPassiveEventListenerSupported from '../Utilities/isPassiveEventListenerSupported';
 
 /**
  * Plugin that enables users to perform mouse or touch-based sliding.
@@ -67,19 +66,18 @@ export default class SwipePlugin extends PluginBase {
         this.swipeTransitionThreshold = this.configuration.getValue('swipeTransitionThreshold', 0);
         this.swipeDistanceMultiplier = this.configuration.getValue('swipeDistanceMultiplier', 1);
 
-        const isPassive = isPassiveEventListenerSupported();
         const element = this.projector.getProjectorElement();
 
         element.addEventListener(
             'touchstart',
             (e: TouchEvent) => this.onSwipeStart(isHorizontal ? e.touches[0].clientX : e.touches[0].clientY),
-            isPassive ? { passive: true } : false,
+            { passive: true },
         );
 
         element.addEventListener(
             'touchmove',
             (e: TouchEvent) => this.onSwipeProgress(isHorizontal ? e.touches[0].clientX : e.touches[0].clientY),
-            isPassive ? { passive: true } : false,
+            { passive: true },
         );
 
         element.addEventListener('touchend', () => this.onSwipeEnd());

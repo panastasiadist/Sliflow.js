@@ -57,5 +57,6 @@ different circumstances, even after the website's initial loading.
 
 ## Compatibility
 
-- Browsers with support for [ES2015](https://caniuse.com/es6). Generally speaking, support includes versions of major
-  browser software that have been released **since 2017**.
+- Browsers with support for [ES2015](https://caniuse.com/es6) and
+  [ResizeObserver](https://caniuse.com/resizeobserver). Generally speaking, support includes versions of major browser software that have been released
+  **since 2020**.
