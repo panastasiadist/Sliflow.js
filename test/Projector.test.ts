@@ -1,7 +1,6 @@
 import { describe, expect, it, beforeEach, jest, beforeAll, afterEach } from '@jest/globals';
 import RuntimeInterface from '../lib/Interfaces/RuntimeInterface';
 import ProjectionStrategyInterface from '../lib/Interfaces/ProjectionStrategyInterface';
-import SwitchingStrategyInterface from '../lib/Interfaces/SwitchingStrategyInterface';
 import Slide from '../lib/Slide';
 import Projector from '../lib/Projector';
 import Bus from './__mocks__/Bus';
@@ -13,7 +12,6 @@ import BusEvent from '../lib/Enums/BusEvent';
 describe('Projector', () => {
     let mockRuntime: RuntimeInterface;
     let mockProjectionStrategy: ProjectionStrategyInterface;
-    let mockSwitchingStrategy: SwitchingStrategyInterface;
     let projector: Projector;
     let bus: Bus;
     let sliderElement: HTMLElement;
@@ -53,9 +51,6 @@ describe('Projector', () => {
             project: jest.fn((offset: number) => {
                 projector.setOffset(offset);
             }),
-        };
-
-        mockSwitchingStrategy = {
             resolveSlideIndex: jest.fn((activeSlideIndex: number) => activeSlideIndex),
             switch: jest.fn((targetIndex: number) => {
                 projector.setCurrentSlide(targetIndex);
@@ -81,7 +76,6 @@ describe('Projector', () => {
         bus = new Bus();
         projector = new Projector(mockRuntime, bus);
 
-        projector.setSwitchingStrategy(mockSwitchingStrategy);
         projector.setProjectionStrategy(mockProjectionStrategy);
     });
 
@@ -251,7 +245,7 @@ describe('Projector', () => {
             projector.switch('+');
 
             // Verify
-            expect(mockSwitchingStrategy.switch).not.toHaveBeenCalled();
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
         });
 
         it('should subsequently switch to every slide', () => {
@@ -260,7 +254,7 @@ describe('Projector', () => {
                 projector.switch(index);
 
                 // Verify
-                expect(mockSwitchingStrategy.switch).toHaveBeenCalledWith(index);
+                expect(mockProjectionStrategy.switch).toHaveBeenCalledWith(index);
             });
         });
 
@@ -277,9 +271,9 @@ describe('Projector', () => {
                 projector.switch(relativeTargetSlide);
 
                 // Verify
-                expect(mockSwitchingStrategy.switch).toHaveBeenNthCalledWith(1, initialSlide);
-                expect(mockSwitchingStrategy.switch).toHaveBeenNthCalledWith(2, expectedSlide);
-                expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(2);
+                expect(mockProjectionStrategy.switch).toHaveBeenNthCalledWith(1, initialSlide);
+                expect(mockProjectionStrategy.switch).toHaveBeenNthCalledWith(2, expectedSlide);
+                expect(mockProjectionStrategy.switch).toHaveBeenCalledTimes(2);
             },
         );
 
@@ -288,7 +282,7 @@ describe('Projector', () => {
             (absoluteTargetSlide: number) => {
                 // Setup
                 // Emulate a strategy whose slide indices are offset by 10 from the active slide indices.
-                (mockSwitchingStrategy.resolveSlideIndex as jest.Mock).mockImplementationOnce(
+                (mockProjectionStrategy.resolveSlideIndex as jest.Mock).mockImplementationOnce(
                     (activeSlideIndex) => (activeSlideIndex as number) + 10,
                 );
 
@@ -296,9 +290,9 @@ describe('Projector', () => {
                 projector.switch(absoluteTargetSlide.toString());
 
                 // Verify
-                expect(mockSwitchingStrategy.resolveSlideIndex).toHaveBeenCalledWith(absoluteTargetSlide);
-                expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(1);
-                expect(mockSwitchingStrategy.switch).toHaveBeenCalledWith(absoluteTargetSlide + 10);
+                expect(mockProjectionStrategy.resolveSlideIndex).toHaveBeenCalledWith(absoluteTargetSlide);
+                expect(mockProjectionStrategy.switch).toHaveBeenCalledTimes(1);
+                expect(mockProjectionStrategy.switch).toHaveBeenCalledWith(absoluteTargetSlide + 10);
             },
         );
 
@@ -309,8 +303,8 @@ describe('Projector', () => {
                 projector.switch(relativeTargetSlide);
 
                 // Verify
-                expect(mockSwitchingStrategy.resolveSlideIndex).not.toHaveBeenCalled();
-                expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(1);
+                expect(mockProjectionStrategy.resolveSlideIndex).not.toHaveBeenCalled();
+                expect(mockProjectionStrategy.switch).toHaveBeenCalledTimes(1);
             },
         );
     });

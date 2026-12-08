@@ -1,6 +1,5 @@
 import Slide from '../Slide';
 import RuntimeInterface from './RuntimeInterface';
-import SwitchingStrategyInterface from './SwitchingStrategyInterface';
 import ProjectionStrategyInterface from './ProjectionStrategyInterface';
 
 /**
@@ -139,7 +138,7 @@ export default interface ProjectorInterface {
     setOffset(offset: number): void;
 
     /**
-     * Sets the strategy to use when projecting slides.
+     * Sets the strategy to use when switching to and projecting slides.
      *
      * @since 0.1.0
      * @param projectionStrategy - The implementation of the projection strategy.
@@ -155,14 +154,6 @@ export default interface ProjectorInterface {
     setSlides(): void;
 
     /**
-     * Sets the strategy to use when switching slides..
-     *
-     * @since 0.1.0
-     * @param switchingStrategy - The implementation of the switching strategy.
-     */
-    setSwitchingStrategy(switchingStrategy: SwitchingStrategyInterface): void;
-
-    /**
      * Marks the start of a transition, such as a slide switch or a swipe gesture. TRANSITIONING_STARTED is notified
      * only if no other transition is in progress, so that overlapping transitions are reported as a single one. Each
      * call should be paired with a call to finishTransition().
@@ -174,8 +165,8 @@ export default interface ProjectorInterface {
     /**
      * Directs the Projector to manage the process of displaying a specific slide.
      * - If an absolute number is provided, the Projector attempts to switch to the slide indicated by the given index.
-     * The actual slide index to switch to is determined by the switching strategy (see
-     * SwitchingStrategyInterface.resolveSlideIndex()), e.g. so that a looping slider doesn't rewind.
+     * The actual slide index to switch to is determined by the projection strategy (see
+     * ProjectionStrategyInterface.resolveSlideIndex()), e.g. so that a looping slider doesn't rewind.
      * - If a relative index is provided as a string, such as '+1' or '-1', the slide to switch to is chosen
      * according to the index of the current slide.
      *

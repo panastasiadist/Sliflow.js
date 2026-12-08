@@ -11,11 +11,9 @@ import SlideRefreshPlugin from './Plugins/SlideRefreshPlugin';
 import ResizeRefreshPlugin from './Plugins/ResizeRefreshPlugin';
 import TimedTransitionPlugin from './Plugins/TimedTransitionPlugin';
 import DirectionRefreshPlugin from './Plugins/DirectionRefreshPlugin';
-import LoopSwitchingStrategy from './Strategies/LoopSwitchingStrategy';
 import LoopProjectionStrategy from './Strategies/LoopProjectionStrategy';
-import ResetSwitchingStrategy from './Strategies/ResetSwitchingStrategy';
-import SimpleSwitchingStrategy from './Strategies/SimpleSwitchingStrategy';
 import SimpleProjectionStrategy from './Strategies/SimpleProjectionStrategy';
+import RewindProjectionStrategy from './Strategies/RewindProjectionStrategy';
 import ObjectConfigurationLoadingStrategy from './Strategies/ObjectConfigurationLoadingStrategy';
 import AttributeConfigurationLoadingStrategy from './Strategies/AttributeConfigurationLoadingStrategy';
 
@@ -60,15 +58,12 @@ export default class Slider {
 
         const strategy = configuration.getValue<string>('replayStrategy', 'none');
 
-        // Depending upon specific configuration values, set specific strategies for projection and switching.
+        // Set the projection strategy that corresponds to the configured replay strategy.
         if (strategy === 'loop') {
-            projector.setSwitchingStrategy(new LoopSwitchingStrategy(projector));
             projector.setProjectionStrategy(new LoopProjectionStrategy(projector));
         } else if (strategy === 'rewind') {
-            projector.setSwitchingStrategy(new ResetSwitchingStrategy(projector));
-            projector.setProjectionStrategy(new SimpleProjectionStrategy(projector));
+            projector.setProjectionStrategy(new RewindProjectionStrategy(projector));
         } else if (strategy === 'none') {
-            projector.setSwitchingStrategy(new SimpleSwitchingStrategy(projector));
             projector.setProjectionStrategy(new SimpleProjectionStrategy(projector));
         } else {
             throw new Error('Invalid configuration');

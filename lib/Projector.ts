@@ -6,7 +6,6 @@ import BusInterface from './Interfaces/BusInterface';
 import RuntimeInterface from './Interfaces/RuntimeInterface';
 import executeUIFunctions from './Utilities/executeUIFunctions';
 import ProjectorInterface from './Interfaces/ProjectorInterface';
-import SwitchingStrategyInterface from './Interfaces/SwitchingStrategyInterface';
 import ProjectionStrategyInterface from './Interfaces/ProjectionStrategyInterface';
 
 /**
@@ -59,11 +58,6 @@ export default class Projector implements ProjectorInterface {
      * @since 0.1.0
      */
     private readonly stageElement: HTMLElement;
-
-    /**
-     * @since 0.1.0
-     */
-    private switchingStrategy: SwitchingStrategyInterface;
 
     /**
      * The number of transitions (e.g. slide switches or swipe gestures) that are currently in progress.
@@ -243,10 +237,6 @@ export default class Projector implements ProjectorInterface {
         });
     }
 
-    setSwitchingStrategy(switchingStrategy: SwitchingStrategyInterface): void {
-        this.switchingStrategy = switchingStrategy;
-    }
-
     startTransition(): void {
         this.transitionCount += 1;
 
@@ -272,14 +262,14 @@ export default class Projector implements ProjectorInterface {
         } else if (sign === '-') {
             targetIndex -= index;
         } else {
-            // An absolute target denotes an active slide. Let the switching strategy determine the slide index that
+            // An absolute target denotes an active slide. Let the projection strategy determine the slide index that
             // displays it (e.g. a looping slider shouldn't rewind to the in-bound index of the slide).
-            targetIndex = this.switchingStrategy.resolveSlideIndex(index);
+            targetIndex = this.projectionStrategy.resolveSlideIndex(index);
         }
 
         executeUIFunctions([
             () => this.startTransition(),
-            () => this.switchingStrategy.switch(targetIndex),
+            () => this.projectionStrategy.switch(targetIndex),
             () => this.finishTransition(),
         ]);
     }
