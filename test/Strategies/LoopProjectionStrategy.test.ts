@@ -16,11 +16,11 @@ function createSlides(count: number): Slide[] {
     );
 }
 
-function setupSlides(bundle: PluginMockBundle, slides: Slide[]): void {
+function setupSlides(bundle: PluginMockBundle, slides: Slide[], isRTL = false): void {
     setupRuntimeMock(
         bundle.runtime,
         undefined,
-        () => false,
+        () => isRTL,
         () => true,
     );
 
@@ -94,6 +94,31 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
             newSlides.forEach((slide) => expect(slide.setOffset).toHaveBeenCalledWith(0, true));
             expect(slides[0].setOffset).toHaveBeenLastCalledWith(0, true);
             expect(newSlides[1].setOffset).toHaveBeenLastCalledWith(400, true);
+        });
+
+        it('should reset the offsets of all active slides when the text direction changes', () => {
+            // Setup
+            const slides = createSlides(3);
+            setupSlides(this.mockBundle, slides);
+            const strategy = this.getProjectionStrategy();
+
+            // Project past the last slide, so that the first slide is positioned after the last one.
+            strategy.project(-300);
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(300, true);
+
+            // The text direction changes to RTL.
+            setupSlides(this.mockBundle, slides, true);
+            jest.clearAllMocks();
+
+            // Execute
+            // Project the 2nd slide past the last one, in RTL (virtual index 4).
+            strategy.project(400);
+
+            // Verify
+            // The first slide should not remain positioned according to the previous direction.
+            slides.forEach((slide) => expect(slide.setOffset).toHaveBeenCalledWith(0, true));
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(0, true);
+            expect(slides[1].setOffset).toHaveBeenLastCalledWith(-300, true);
         });
 
         it('should keep the offsets of previously positioned slides while the active slides are unchanged', () => {

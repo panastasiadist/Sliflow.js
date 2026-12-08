@@ -12,6 +12,13 @@ import ProjectionStrategyInterface from '../Interfaces/ProjectionStrategyInterfa
  */
 export default class LoopProjectionStrategy extends StrategyBase implements ProjectionStrategyInterface {
     /**
+     * Represents the direction coefficient at the time of the last projection, used for record-keeping purposes.
+     *
+     * @since 0.2.1
+     */
+    private lastCoefficient: number | null = null;
+
+    /**
      * Represents the last offset projected by this strategy, used for record-keeping purposes.
      *
      * @since 0.1.0
@@ -42,19 +49,22 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
             return;
         }
 
-        // The offsets of slides positioned by previous projections are only valid for the same set of active slides, as
-        // the slide displayed at each virtual position depends on it. If the set has changed (e.g. a slide has been
-        // added, removed, shown or hidden), reset all offsets, so that no slide remains at a stale virtual position
-        // (e.g. overlapping the slide about to be projected).
+        const coefficient = this.projector.getRuntime().getDirectionCoefficient();
+
+        // The offsets of slides positioned by previous projections are only valid for the same set of active slides and
+        // the same text direction, as the slide displayed at each virtual position (and its offset's sign) depends on
+        // them. If either has changed (e.g. a slide has been added, removed, shown or hidden, or the direction has
+        // flipped), reset all offsets, so that no slide remains at a stale virtual position (e.g. overlapping the slide
+        // about to be projected).
         if (
+            coefficient !== this.lastCoefficient ||
             slides.length !== this.lastSlides.length ||
             slides.some((slide, index) => slide !== this.lastSlides[index])
         ) {
             slides.forEach((slide) => slide.setOffset(0, isHorizontal));
+            this.lastCoefficient = coefficient;
             this.lastSlides = slides;
         }
-
-        const coefficient = this.projector.getRuntime().getDirectionCoefficient();
         const isForward = offset * coefficient > this.lastOffset * coefficient;
         const targetIndex = this.getIndex(offset, isForward, true);
 
