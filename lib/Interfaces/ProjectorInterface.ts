@@ -166,4 +166,13 @@ export default interface ProjectorInterface {
      * @param targetSlide - The target slide to switch to.
      */
     switch(targetSlide: number | string): void;
+
+    /**
+     * Like switch(), but displays the slide before returning and without it being animated, and without reporting a
+     * transition. Meant for positioning the slider before it is shown.
+     *
+     * @since 0.2.1
+     * @param targetSlide - The target slide to switch to.
+     */
+    switchInstantly(targetSlide: number | string): void;
 }

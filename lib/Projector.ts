@@ -146,29 +146,10 @@ export default class Projector implements ProjectorInterface {
 
     realign(): void {
         const coefficient = this.getRuntime().getDirectionCoefficient();
-        const { style } = this.projectorElement;
-        const transition = style.getPropertyValue('transition');
-        const transitionPriority = style.getPropertyPriority('transition');
 
-        // Realigning isn't a slide transition, hence it must not be animated by any CSS transition of the projector
-        // element (e.g. one set by a transition utility class), which would otherwise slide the current slide back into
-        // place from its misaligned position. The inline declaration with the "important" priority prevails over any
-        // other declaration.
-        style.setProperty('transition', 'none', 'important');
-
-        this.project(this.currentSlideIndex * this.slideLength * coefficient, false);
-
-        // Have the browser compute the projector element's style, so that the new transform is applied while
-        // transitions are disabled. Otherwise, the style change would only be evaluated after the original transition
-        // is restored, and would be animated after all.
-        window.getComputedStyle(this.projectorElement).getPropertyValue('transform');
-
-        // Restore the inline transition the projector element had before, if any.
-        if (transition) {
-            style.setProperty('transition', transition, transitionPriority);
-        } else {
-            style.removeProperty('transition');
-        }
+        // Realigning isn't a slide transition, hence it must not be animated, which would otherwise slide the current
+        // slide back into place from its misaligned position.
+        this.withoutTransition(() => this.project(this.currentSlideIndex * this.slideLength * coefficient, false));
     }
 
     setCurrentSlide(slideIndex: number): void {
@@ -238,24 +219,10 @@ export default class Projector implements ProjectorInterface {
     }
 
     switch(targetSlide: number | string): void {
-        const matches = targetSlide.toString().match(/^([-+]?)(\d+)$/) as RegExpMatchArray | null;
+        const targetIndex = this.resolveTargetIndex(targetSlide);
 
-        if (matches === null) {
+        if (targetIndex === null) {
             return;
-        }
-
-        const sign = matches[1];
-        const index = parseInt(matches[2], 10);
-        let targetIndex = this.getCurrentSlideIndex();
-
-        if (sign === '+') {
-            targetIndex += index;
-        } else if (sign === '-') {
-            targetIndex -= index;
-        } else {
-            // An absolute target denotes an active slide. Let the projection strategy determine the slide index that
-            // displays it (e.g. a looping slider shouldn't rewind to the in-bound index of the slide).
-            targetIndex = this.projectionStrategy.resolveSlideIndex(index);
         }
 
         executeUIFunctions([
@@ -263,5 +230,75 @@ export default class Projector implements ProjectorInterface {
             () => this.projectionStrategy.switch(targetIndex),
             () => this.finishTransition(),
         ]);
+    }
+
+    switchInstantly(targetSlide: number | string): void {
+        const targetIndex = this.resolveTargetIndex(targetSlide);
+
+        if (targetIndex === null) {
+            return;
+        }
+
+        this.withoutTransition(() => this.projectionStrategy.switch(targetIndex));
+    }
+
+    /**
+     * Determines the slide index that a switch target leads to.
+     *
+     * @since 0.2.1
+     * @param targetSlide - The target slide, either absolute or relative to the current one (e.g. '+1').
+     * @returns The slide index, or null if the target is invalid.
+     */
+    private resolveTargetIndex(targetSlide: number | string): number | null {
+        const matches = targetSlide.toString().match(/^([-+]?)(\d+)$/) as RegExpMatchArray | null;
+
+        if (matches === null) {
+            return null;
+        }
+
+        const sign = matches[1];
+        const index = parseInt(matches[2], 10);
+
+        if (sign === '+') {
+            return this.getCurrentSlideIndex() + index;
+        }
+
+        if (sign === '-') {
+            return this.getCurrentSlideIndex() - index;
+        }
+
+        // An absolute target denotes an active slide. Let the projection strategy determine the slide index that
+        // displays it (e.g. a looping slider shouldn't rewind to the in-bound index of the slide).
+        return this.projectionStrategy.resolveSlideIndex(index);
+    }
+
+    /**
+     * Performs a change of the projector element's offset without it being animated by any CSS transition of the
+     * element (e.g. one set by a transition utility class).
+     *
+     * @since 0.2.1
+     * @param change - The function that changes the offset.
+     */
+    private withoutTransition(change: () => void): void {
+        const { style } = this.projectorElement;
+        const transition = style.getPropertyValue('transition');
+        const transitionPriority = style.getPropertyPriority('transition');
+
+        // The inline declaration with the "important" priority prevails over any other declaration.
+        style.setProperty('transition', 'none', 'important');
+
+        change();
+
+        // Have the browser compute the projector element's style, so that the new transform is applied while
+        // transitions are disabled. Otherwise, the style change would only be evaluated after the original transition
+        // is restored, and would be animated after all.
+        window.getComputedStyle(this.projectorElement).getPropertyValue('transform');
+
+        // Restore the inline transition the projector element had before, if any.
+        if (transition) {
+            style.setProperty('transition', transition, transitionPriority);
+        } else {
+            style.removeProperty('transition');
+        }
     }
 }

@@ -132,7 +132,7 @@ export default class SlideRefreshPlugin extends PluginBase {
 
         // Proceed only if the set of active slides has actually changed. Otherwise, there is nothing to take into
         // account, and switching would be redundant at best (e.g. on every document resize). At worst, it would
-        // override a pending switch, e.g. to the initial slide while the slider is being set up.
+        // override a pending switch.
         if (
             slides.length === previousSlides.length &&
             slides.every((slide, index) => slide === previousSlides[index])

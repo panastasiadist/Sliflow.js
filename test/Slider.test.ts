@@ -54,7 +54,7 @@ describe('Slider', () => {
             </div>
         `;
 
-        jest.spyOn(Projector.prototype, 'switch').mockImplementation(() => {});
+        jest.spyOn(Projector.prototype, 'switchInstantly').mockImplementation(() => {});
         jest.spyOn(Projector.prototype, 'setProjectionStrategy').mockImplementation(() => {});
     });
 
@@ -158,8 +158,26 @@ describe('Slider', () => {
             new Slider(sliderElement, config);
 
             // Verify
-            expect(Projector.prototype.switch).toHaveBeenCalledTimes(1);
-            expect(Projector.prototype.switch).toHaveBeenCalledWith(expectedInitialSlide);
+            expect(Projector.prototype.switchInstantly).toHaveBeenCalledTimes(1);
+            expect(Projector.prototype.switchInstantly).toHaveBeenCalledWith(expectedInitialSlide);
+        });
+
+        it(`should switch to the initial slide with the plugins listening, before adding "${HtmlClass.READY}"`, () => {
+            // Setup
+            let wasReady: boolean | null = null;
+            let initializedPlugins = 0;
+
+            jest.spyOn(Projector.prototype, 'switchInstantly').mockImplementation(() => {
+                wasReady = sliderElement.classList.contains(HtmlClass.READY);
+                initializedPlugins = (TimedTransitionPlugin.prototype.init as jest.Mock).mock.calls.length;
+            });
+
+            // Execute
+            new Slider(sliderElement);
+
+            // Verify
+            expect(wasReady).toBe(false);
+            expect(initializedPlugins).toBe(1);
         });
     });
 

@@ -108,10 +108,11 @@ export default class Slider {
 
         projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
-        // Switch to the slide defined by the initialSlideIndex configuration option.
-        projector.switch(configuration.getValue('initialSlideIndex', 0));
-
         plugins.forEach((Plugin) => new Plugin(runtime, configuration, projector, bus).init());
+
+        // Switch to the slide defined by the initialSlideIndex configuration option, once the plugins are listening and
+        // before the slider is shown as ready, so that no other slide is seen first.
+        projector.switchInstantly(configuration.getValue('initialSlideIndex', 0));
 
         // Notify the bus that setup is complete and the slider is ready.
         bus.notify(BusEvent.SLIDER_READY);

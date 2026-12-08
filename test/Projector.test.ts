@@ -349,6 +349,60 @@ describe('Projector', () => {
         );
     });
 
+    describe('instant slide switching', () => {
+        it.each([
+            [2, 2],
+            ['1', 1],
+            ['+1', 1],
+        ])('should switch to the target %s right away', (targetSlide: number | string, expectedSlideIndex: number) => {
+            // Execute
+            projector.switchInstantly(targetSlide);
+
+            // Verify
+            expect(mockProjectionStrategy.switch).toHaveBeenCalledTimes(1);
+            expect(mockProjectionStrategy.switch).toHaveBeenCalledWith(expectedSlideIndex);
+            expect(projector.getCurrentSlideIndex()).toBe(expectedSlideIndex);
+        });
+
+        it('should not switch if the targetSlide is invalid', () => {
+            // Execute
+            projector.switchInstantly('+');
+
+            // Verify
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+        });
+
+        it('should disable any transition of the projector element only while switching', () => {
+            // Setup
+            const { style } = projector.getProjectorElement();
+            let transitionWhileSwitching = '';
+            style.setProperty('transition', 'transform 1s linear');
+
+            (mockProjectionStrategy.switch as jest.Mock).mockImplementationOnce(() => {
+                transitionWhileSwitching = style.getPropertyValue('transition');
+            });
+
+            // Execute
+            projector.switchInstantly(1);
+
+            // Verify
+            expect(transitionWhileSwitching).toBe('none');
+            expect(style.getPropertyValue('transition')).toBe('transform 1s linear');
+        });
+
+        it('should not be reported as a transition', () => {
+            // Setup
+            const notify = jest.spyOn(bus, 'notify');
+
+            // Execute
+            projector.switchInstantly(1);
+
+            // Verify
+            expect(notify).not.toHaveBeenCalledWith(BusEvent.TRANSITIONING_STARTED);
+            expect(notify).not.toHaveBeenCalledWith(BusEvent.TRANSITIONING_FINISHED);
+        });
+    });
+
     describe('transition tracking', () => {
         function getTransitionNotifications(): unknown[] {
             return (bus.notify as jest.Mock).mock.calls

@@ -32,6 +32,8 @@
 - Timed transitions switching slides while they are being swiped, or shortly after. The interval now starts over once a
   swipe ends.
 - Looping sliders showing overlapping slides after being resized.
+- Sliders with an initial slide other than the first one showing the first one on load, and then visibly moving to the
+  initial one.
 
 ## 0.1.1 - May 16, 2024
 
