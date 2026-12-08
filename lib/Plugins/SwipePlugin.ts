@@ -2,6 +2,13 @@ import HtmlClass from '../Enums/HtmlClass';
 import PluginBase from '../Base/PluginBase';
 
 /**
+ * The distance in pixels that the mouse may move while pressed for the press to still count as a click, not a drag.
+ *
+ * @since 0.2.1
+ */
+const CLICK_TOLERANCE = 5;
+
+/**
  * Plugin that enables users to perform mouse or touch-based sliding.
  * This plugin triggers the necessary actions on the Projector to project the slide strip region that corresponds to the
  * user's navigation gesture's distance.
@@ -9,6 +16,14 @@ import PluginBase from '../Base/PluginBase';
  * @since 0.1.0
  */
 export default class SwipePlugin extends PluginBase {
+    /**
+     * Indicates whether the latest gesture has dragged the slides, in which case the click that may follow it is
+     * suppressed.
+     *
+     * @since 0.2.1
+     */
+    private isClickSuppressed = false;
+
     /**
      * Represents the final position of the navigation gesture in pixels, either horizontally or vertically. It's used
      * in the gesture's covered distance calculation.
@@ -68,6 +83,10 @@ export default class SwipePlugin extends PluginBase {
 
         const element = this.projector.getProjectorElement();
 
+        // Have the browser leave touch gestures along the swipe axis to the slider, while still handling the ones along
+        // the other axis (e.g. scrolling the page) and zooming.
+        element.style.touchAction = isHorizontal ? 'pan-y pinch-zoom' : 'pan-x pinch-zoom';
+
         element.addEventListener(
             'touchstart',
             (e: TouchEvent) => this.onSwipeStart(isHorizontal ? e.touches[0].clientX : e.touches[0].clientY),
@@ -82,9 +101,16 @@ export default class SwipePlugin extends PluginBase {
 
         element.addEventListener('touchend', () => this.onSwipeEnd());
 
-        element.addEventListener('mousedown', (e: MouseEvent) =>
-            this.onSwipeStart(isHorizontal ? e.clientX : e.clientY),
-        );
+        // The browser cancels a touch gesture that it takes over (e.g. in order to scroll), in which case no touchend
+        // event follows.
+        element.addEventListener('touchcancel', () => this.onSwipeEnd());
+
+        element.addEventListener('mousedown', (e: MouseEvent) => {
+            // Only the primary button swipes. Others open menus and the like, which may swallow the mouseup event.
+            if (e.button === 0) {
+                this.onSwipeStart(isHorizontal ? e.clientX : e.clientY);
+            }
+        });
 
         element.addEventListener('mousemove', (e: MouseEvent) =>
             this.onSwipeProgress(isHorizontal ? e.clientX : e.clientY),
@@ -93,6 +119,32 @@ export default class SwipePlugin extends PluginBase {
         element.addEventListener('mouseleave', () => this.onSwipeEnd());
 
         element.addEventListener('mouseup', () => this.onSwipeEnd());
+
+        // Native drag and drop (e.g. of images and links) would take over the mouse, so that no further mouse events,
+        // including the one ending the gesture, would be received.
+        element.addEventListener('dragstart', (e: Event) => e.preventDefault());
+
+        // Handle clicks during the capture phase, so that a suppressed one never reaches the slides' content.
+        element.addEventListener('click', (e: MouseEvent) => this.onClick(e), true);
+    }
+
+    /**
+     * Suppresses the click that the browser produces after a mouse drag, so that dragging a slide doesn't activate the
+     * link or control under the pointer.
+     *
+     * @since 0.2.1
+     * @param event - The click event.
+     */
+    private onClick(event: MouseEvent): void {
+        // A detail of 0 denotes a click that doesn't result from pressing the mouse (e.g. a keyboard one), which is
+        // never part of a drag.
+        if (!this.isClickSuppressed || event.detail === 0) {
+            return;
+        }
+
+        this.isClickSuppressed = false;
+        event.preventDefault();
+        event.stopPropagation();
     }
 
     /**
@@ -128,6 +180,10 @@ export default class SwipePlugin extends PluginBase {
         const movement = position - this.lastPosition;
         const distance = position - this.startPosition;
 
+        if (Math.abs(distance) > CLICK_TOLERANCE) {
+            this.isClickSuppressed = true;
+        }
+
         if (this.swipeTransitionThreshold && Math.abs(distance) > this.swipeTransitionThreshold) {
             this.onSwipeEnd();
             const isNextSlide = distance * this.rtlCoefficient < 0;
@@ -150,6 +206,7 @@ export default class SwipePlugin extends PluginBase {
         // given position, without starting another transition, so that every started transition is finished once.
         const isGestureInProgress = this.startPosition !== null;
 
+        this.isClickSuppressed = false;
         this.startPosition = position;
         this.lastPosition = position;
         this.rtlCoefficient = this.runtime.getDirectionCoefficient() * -1;

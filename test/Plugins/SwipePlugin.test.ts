@@ -383,6 +383,160 @@ describe('SwipePlugin', () => {
         });
     });
 
+    describe('browser behaviors that would interfere with a gesture', () => {
+        let slideElement: HTMLElement;
+        let clickListener: jest.Mock;
+
+        function mouse(eventType: string, clientX = 0, button = 0) {
+            slideElement.dispatchEvent(new MouseEvent(eventType, { bubbles: true, clientX, button }));
+        }
+
+        // A detail of 0 denotes a click that doesn't originate from a pointing device, e.g. a keyboard one.
+        function click(detail = 1): MouseEvent {
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
+            slideElement.dispatchEvent(event);
+            return event;
+        }
+
+        function init(config: Record<string, unknown> = { swipe: 'true' }, isHorizontal = true) {
+            setupRuntime(false, isHorizontal);
+            mockConfig(config);
+            plugin.init();
+        }
+
+        beforeEach(() => {
+            // Setup
+            slideElement = document.createElement('a');
+            clickListener = jest.fn();
+            slideElement.addEventListener('click', clickListener);
+            projectorElement.appendChild(slideElement);
+        });
+
+        it('prevents native drag and drop, e.g. of images, which would swallow the end of the gesture', () => {
+            // Setup
+            init();
+            const event = new Event('dragstart', { bubbles: true, cancelable: true });
+
+            // Execute
+            slideElement.dispatchEvent(event);
+
+            // Verify
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('ends a gesture that the browser cancels', () => {
+            // Setup
+            init();
+            projectorElement.dispatchEvent(createGesturePositionEventFromEventType(GestureEvent.TouchStart, true, 0));
+
+            // Execute
+            projectorElement.dispatchEvent(new TouchEvent('touchcancel'));
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+            expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            ['horizontal', 'pan-y pinch-zoom'],
+            ['vertical', 'pan-x pinch-zoom'],
+        ])('leaves only the other axis to the browser in %s orientation', (orientation: string, expected: string) => {
+            // Execute
+            init({ swipe: 'true' }, orientation === 'horizontal');
+
+            // Verify
+            expect(projectorElement.style.touchAction).toBe(expected);
+        });
+
+        it('leaves all touch gestures to the browser when swiping is disabled', () => {
+            // Execute
+            init({});
+
+            // Verify
+            expect(projectorElement.style.touchAction).toBeFalsy();
+        });
+
+        it.each([[1], [2]])('does not start a gesture with mouse button %s', (button: number) => {
+            // Setup
+            init();
+
+            // Execute
+            mouse('mousedown', 100, button);
+            mouse('mousemove', 0, button);
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+            expect(mockBundle.projector.startTransition).not.toHaveBeenCalled();
+            expect(mockBundle.projector.project).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['no threshold', {}],
+            ['a threshold that switches slides', { swipeTransitionThreshold: '50' }],
+        ])('suppresses the click that follows a mouse drag with %s', (_description: string, config: object) => {
+            // Setup
+            init({ swipe: 'true', ...config });
+
+            // Execute
+            mouse('mousedown', 100);
+            mouse('mousemove', 0);
+            mouse('mouseup', 0);
+            const event = click();
+
+            // Verify
+            expect(event.defaultPrevented).toBe(true);
+            expect(clickListener).not.toHaveBeenCalled();
+        });
+
+        it('lets through a click without a drag, tolerating a slight movement', () => {
+            // Setup
+            init();
+
+            // Execute
+            mouse('mousedown', 100);
+            mouse('mousemove', 97);
+            mouse('mouseup', 97);
+            const event = click();
+
+            // Verify
+            expect(event.defaultPrevented).toBe(false);
+            expect(clickListener).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            [
+                'a click following the suppressed one',
+                () => {
+                    click();
+                    clickListener.mockClear();
+                    return click();
+                },
+            ],
+            [
+                'the click of a new press, after a drag that produced none',
+                () => {
+                    mouse('mousedown', 100);
+                    mouse('mouseup', 100);
+                    return click();
+                },
+            ],
+            ['a keyboard click, after a drag that produced none', () => click(0)],
+        ])('lets through %s', (_description: string, act: () => MouseEvent) => {
+            // Setup
+            init();
+            mouse('mousedown', 100);
+            mouse('mousemove', 0);
+            projectorElement.dispatchEvent(new MouseEvent('mouseleave'));
+
+            // Execute
+            const event = act();
+
+            // Verify
+            expect(event.defaultPrevented).toBe(false);
+            expect(clickListener).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('when initialized with a swipeAccelerationMultiplier value', () => {
         it.each([
             ['left-to-right', 0.5, 'horizontal', 0, 100, 50], // left-to-right gesture
