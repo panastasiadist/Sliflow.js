@@ -30,6 +30,6 @@ export function createPluginMockBundle(
         bus,
         runtime,
         projector,
-        configuration: new Configuration([]),
+        configuration: new Configuration(element),
     };
 }

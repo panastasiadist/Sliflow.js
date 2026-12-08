@@ -1,51 +1,101 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, beforeEach } from '@jest/globals';
 import Configuration from '../lib/Configuration';
-import ConfigurationLoadingStrategyInterface from '../lib/Interfaces/ConfigurationLoadingStrategyInterface';
 
 describe('Configuration', () => {
-    const generateStrategy = (config: Record<string, string>): ConfigurationLoadingStrategyInterface => ({
-        getConfiguration: jest.fn(() => config),
+    let element: HTMLElement;
+
+    function setAttributes(attributes: Record<string, string>) {
+        Object.keys(attributes).forEach((attribute) => element.setAttribute(attribute, attributes[attribute]));
+    }
+
+    function expectValues(configuration: Configuration, expectedValues: Record<string, unknown>) {
+        Object.keys(expectedValues).forEach((key) => {
+            expect(configuration.getValue(key, 'default')).toBe(expectedValues[key]);
+        });
+    }
+
+    beforeEach(() => {
+        element = document.createElement('div');
     });
 
-    type Test = [string, Array<Record<string, string>>, Record<string, string>, Record<string, string>];
+    describe('when reading the attributes of the slider element', () => {
+        it.each([
+            ['should use the value of an attribute', { 'data-sliflow-width': '1000' }, { width: '1000' }],
+            [
+                'should map hyphenated attribute names to camelCase keys',
+                { 'data-sliflow-image-height': '200', 'data-sliflow-replay-strategy': 'loop' },
+                { imageHeight: '200', replayStrategy: 'loop' },
+            ],
+            ['should ignore attributes with empty values', { 'data-sliflow-width': '' }, { width: 'default' }],
+            [
+                'should ignore attributes that do not start with the "data-sliflow-" prefix',
+                { 'data-random-width': '200', width: '300' },
+                { randomWidth: 'default', width: 'default' },
+            ],
+        ])('%s', (_description: string, attributes: Record<string, string>, expectedValues: Record<string, string>) => {
+            // Setup
+            setAttributes(attributes);
 
-    const tests: Test[] = [
-        ['uses value from configuration when key exists', [{ test: 'value' }], { test: 'value' }, {}],
-        ['uses a default value when key does not exist', [{}], { test: 'default' }, { test: 'default' }],
-        [
-            'uses values from multiple strategies',
-            [{ test: 'value' }, { test2: 'value2' }],
-            {
-                test: 'value',
-                test2: 'value2',
+            // Execute
+            const configuration = new Configuration(element);
+
+            // Verify
+            expectValues(configuration, expectedValues);
+        });
+    });
+
+    describe('when given a configuration object', () => {
+        it.each([
+            [
+                'should use the values of the object',
+                {},
+                { replayStrategy: 'loop', width: '1000' },
+                { replayStrategy: 'loop', width: '1000' },
+            ],
+            [
+                'should override the values of the attributes, keeping the rest of them',
+                { 'data-sliflow-replay-strategy': 'rewind', 'data-sliflow-swipe': 'true' },
+                { replayStrategy: 'loop' },
+                { replayStrategy: 'loop', swipe: 'true' },
+            ],
+            [
+                'should convert values to strings, like the values of the attributes',
+                {},
+                { swipe: true, timedTransitionInterval: 3, swipeDistanceMultiplier: 0.5 },
+                { swipe: 'true', timedTransitionInterval: '3', swipeDistanceMultiplier: '0.5' },
+            ],
+            [
+                'should ignore undefined or null values, keeping the values of the attributes',
+                { 'data-sliflow-replay-strategy': 'rewind' },
+                { replayStrategy: undefined, swipe: null },
+                { replayStrategy: 'rewind', swipe: 'default' },
+            ],
+        ])(
+            '%s',
+            (
+                _description: string,
+                attributes: Record<string, string>,
+                overrides: Record<string, unknown>,
+                expectedValues: Record<string, string>,
+            ) => {
+                // Setup
+                setAttributes(attributes);
+
+                // Execute
+                const configuration = new Configuration(element, overrides);
+
+                // Verify
+                expectValues(configuration, expectedValues);
             },
-            { test2: 'value2default' },
-        ],
-        [
-            'uses later strategies to overwrite previous values',
-            [{ test: 'value' }, { test2: 'value2' }, { test: 'valueNew' }],
-            {
-                test: 'valueNew',
-                test2: 'value2',
-            },
-            { test2: 'value2default' },
-        ],
-    ];
+        );
+    });
 
-    it.each(tests)(
-        '%s',
-        (
-            _description: string,
-            configs: Record<string, string>[],
-            expectedValues: Record<string, string>,
-            defaultValues: Record<string, string>,
-        ) => {
-            const strategies = configs.map((config) => generateStrategy(config));
-            const configuration = new Configuration(strategies);
+    it('should use the default value when a key has no value', () => {
+        // Execute
+        const configuration = new Configuration(element);
 
-            Object.keys(expectedValues).forEach((key) => {
-                expect(configuration.getValue(key, defaultValues[key])).toBe(expectedValues[key]);
-            });
-        },
-    );
+        // Verify
+        expect(configuration.getValue('replayStrategy', 'none')).toBe('none');
+        expect(configuration.getValue('timedTransitionInterval', 0)).toBe(0);
+    });
 });

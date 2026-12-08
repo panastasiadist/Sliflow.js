@@ -44,14 +44,22 @@ Alternatively, one could initialize all Sliflow HTML blocks at once:
 })();
 ```
 
+## Configuration Object
 
+Every option that can be set through a reserved **`data-sliflow-*`** HTML attribute of the slider element can also be
+passed to **`Sliflow.createSlider()`** as part of an optional configuration object. Each option is named after its
+attribute, without the **`data-sliflow-`** prefix and in camelCase. For instance, the **`replayStrategy`** option
+corresponds to the **`data-sliflow-replay-strategy`** attribute.
 
+```javascript
+Sliflow.createSlider(element, {
+    replayStrategy: 'loop',
+    swipe: true,
+    timedTransitionInterval: 3,
+});
+```
 
-
-
-
-
-
-
-
-
+The options of the configuration object take precedence over the corresponding attributes of the slider element, while
+any attributes without a corresponding option still apply. Option values may be strings, numbers or booleans, and are
+interpreted the same way as the values of the attributes; options whose value is **`undefined`** or **`null`** are
+ignored.
