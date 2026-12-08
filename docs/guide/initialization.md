@@ -63,3 +63,6 @@ The options of the configuration object take precedence over the corresponding a
 any attributes without a corresponding option still apply. Option values may be strings, numbers or booleans, and are
 interpreted the same way as the values of the attributes; options whose value is **`undefined`** or **`null`** are
 ignored.
+
+Because the layout of the slider depends on them, the **`orientationMode`** and **`replayStrategy`** options are also
+set as the corresponding attributes of the slider element, replacing any existing values.

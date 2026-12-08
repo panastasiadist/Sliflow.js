@@ -24,6 +24,8 @@
   along the swipe axis itself, e.g. scrolling the page instead of swiping a vertical slider.
 - Non-primary mouse buttons starting a swipe.
 - Dragging a slide with the mouse activating the link or control under the pointer.
+- The `orientationMode` and `replayStrategy` options of the configuration object not affecting the layout, e.g. a slider
+  configured as vertical through it laying out its slides horizontally.
 
 ## 0.1.1 - May 16, 2024
 

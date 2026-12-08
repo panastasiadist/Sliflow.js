@@ -162,4 +162,87 @@ describe('Slider', () => {
             expect(Projector.prototype.switch).toHaveBeenCalledWith(expectedInitialSlide);
         });
     });
+
+    describe('layout attributes', () => {
+        const ORIENTATION_MODE = 'data-sliflow-orientation-mode';
+        const REPLAY_STRATEGY = 'data-sliflow-replay-strategy';
+
+        function getSliflowAttributes() {
+            return Object.fromEntries(
+                sliderElement
+                    .getAttributeNames()
+                    .filter((name) => name.startsWith('data-sliflow-'))
+                    .map((name) => [name, sliderElement.getAttribute(name)]),
+            );
+        }
+
+        it.each([
+            ['add no attributes without any configuration', {}, {}, {}],
+            [
+                'set the orientation mode of the configuration object',
+                {},
+                { orientationMode: 'vertical' },
+                { [ORIENTATION_MODE]: 'vertical' },
+            ],
+            [
+                'set the replay strategy of the configuration object',
+                {},
+                { replayStrategy: 'loop' },
+                { [REPLAY_STRATEGY]: 'loop' },
+            ],
+            [
+                'override the attributes with the values of the configuration object',
+                { [ORIENTATION_MODE]: 'vertical', [REPLAY_STRATEGY]: 'loop' },
+                { orientationMode: 'horizontal', replayStrategy: 'none' },
+                { [ORIENTATION_MODE]: 'horizontal', [REPLAY_STRATEGY]: 'none' },
+            ],
+            [
+                'keep the attributes without a corresponding option',
+                { [ORIENTATION_MODE]: 'vertical', [REPLAY_STRATEGY]: 'loop' },
+                { orientationMode: undefined, replayStrategy: null },
+                { [ORIENTATION_MODE]: 'vertical', [REPLAY_STRATEGY]: 'loop' },
+            ],
+            ['add no attributes for options that do not affect the layout', {}, { swipe: true }, {}],
+        ])(
+            'should %s',
+            (
+                _description: string,
+                attributes: Record<string, string>,
+                config: Record<string, unknown>,
+                expectedAttributes: Record<string, string>,
+            ) => {
+                // Setup
+                Object.entries(attributes).forEach(([name, value]) => sliderElement.setAttribute(name, value));
+
+                // Execute
+                new Slider(sliderElement, config);
+
+                // Verify
+                expect(getSliflowAttributes()).toEqual(expectedAttributes);
+            },
+        );
+
+        it('should set the attributes before switching to the initial slide', () => {
+            // Setup
+            let attributesOnSwitch = {};
+
+            jest.spyOn(Projector.prototype, 'switch').mockImplementation(() => {
+                attributesOnSwitch = getSliflowAttributes();
+            });
+
+            // Execute
+            new Slider(sliderElement, { orientationMode: 'vertical' });
+
+            // Verify
+            expect(attributesOnSwitch).toEqual({ [ORIENTATION_MODE]: 'vertical' });
+        });
+
+        it('should not modify the slider element when the configuration is invalid', () => {
+            // Execute & Verify
+            expect(() => new Slider(sliderElement, { orientationMode: 'vertical', replayStrategy: 'unknown' })).toThrow(
+                'Invalid configuration',
+            );
+            expect(getSliflowAttributes()).toEqual({});
+        });
+    });
 });

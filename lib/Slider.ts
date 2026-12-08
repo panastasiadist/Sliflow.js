@@ -44,6 +44,17 @@ const plugins = [
 ];
 
 /**
+ * The configuration options that the stylesheet depends on, mapped to the attributes of the slider element through
+ * which it selects their values.
+ *
+ * @since 0.2.1
+ */
+const styledAttributes = new Map<string, string>([
+    ['orientationMode', 'data-sliflow-orientation-mode'],
+    ['replayStrategy', 'data-sliflow-replay-strategy'],
+]);
+
+/**
  * The Slider class encapsulate logic and controls for a single slider instance.
  * It ties together various aspects of the slider functionality.
  *
@@ -56,7 +67,8 @@ export default class Slider {
      * @since 0.1.0
      * @param element - The HTML element on which this instance will operate.
      * @param config - An optional set of configuration options that will override any attributes present on the
-     * slider's HTML element.
+     * slider's HTML element. The "orientationMode" and "replayStrategy" options are also set as the corresponding
+     * attributes of the element (since 0.2.1), as its layout depends on them.
      * @throws Error - If unable to create a Slider instance, for example, when not running in a browser environment or
      * due to the provided element not being properly structured or missing required child elements.
      */
@@ -85,6 +97,16 @@ export default class Slider {
         }
 
         projector.setProjectionStrategy(new ProjectionStrategy(projector));
+
+        // Reflect the options the stylesheet depends on to the slider element, before any slide is measured, so that
+        // options of the configuration object affect the layout as well.
+        styledAttributes.forEach((attribute, key) => {
+            const value = configuration.getValue<string | null>(key, null);
+
+            if (value !== null) {
+                element.setAttribute(attribute, value);
+            }
+        });
 
         // Switch to the slide defined by the initialSlideIndex configuration option.
         projector.switch(configuration.getValue('initialSlideIndex', 0));
