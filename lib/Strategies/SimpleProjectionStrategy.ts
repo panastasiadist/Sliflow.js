@@ -23,7 +23,6 @@ export default class SimpleProjectionStrategy extends StrategyBase implements Pr
     }
 
     // Slide indices of this strategy are always in-bound, i.e. they coincide with the active slide indices.
-    // eslint-disable-next-line class-methods-use-this
     resolveSlideIndex(activeSlideIndex: number): number {
         return activeSlideIndex;
     }

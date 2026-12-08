@@ -7,7 +7,6 @@ import ProjectionStrategyInterface from '../../lib/Interfaces/ProjectionStrategy
 import RewindProjectionStrategy from '../../lib/Strategies/RewindProjectionStrategy';
 
 class RewindProjectionStrategyTest extends ProjectionStrategyTest {
-    // eslint-disable-next-line class-methods-use-this
     protected getProjectionScenarios(): ProjectionScenario[] {
         // Cases:
         // - shouldProject = whether the case should lead to a projection
@@ -63,7 +62,6 @@ class RewindProjectionStrategyTest extends ProjectionStrategyTest {
         return new RewindProjectionStrategy(this.mockBundle.projector);
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getResolutionScenarios(): ResolutionScenario[] {
         // Cases:
         // - activeSlideIndex = the active slide index to resolve
@@ -89,7 +87,6 @@ class RewindProjectionStrategyTest extends ProjectionStrategyTest {
         ];
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getSwitchingScenarios(): SwitchingScenario[] {
         return [
             {
@@ -120,5 +117,4 @@ class RewindProjectionStrategyTest extends ProjectionStrategyTest {
     }
 }
 
-// eslint-disable-next-line no-new
 new RewindProjectionStrategyTest();

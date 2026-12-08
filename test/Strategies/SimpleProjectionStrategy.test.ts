@@ -7,7 +7,6 @@ import ProjectionStrategyInterface from '../../lib/Interfaces/ProjectionStrategy
 import SimpleProjectionStrategy from '../../lib/Strategies/SimpleProjectionStrategy';
 
 class SimpleProjectionStrategyTest extends ProjectionStrategyTest {
-    // eslint-disable-next-line class-methods-use-this
     protected getProjectionScenarios(): ProjectionScenario[] {
         // Cases:
         // - shouldProject = whether the case should lead to a projection
@@ -63,7 +62,6 @@ class SimpleProjectionStrategyTest extends ProjectionStrategyTest {
         return new SimpleProjectionStrategy(this.mockBundle.projector);
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getResolutionScenarios(): ResolutionScenario[] {
         // Cases:
         // - activeSlideIndex = the active slide index to resolve
@@ -89,7 +87,6 @@ class SimpleProjectionStrategyTest extends ProjectionStrategyTest {
         ];
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getSwitchingScenarios(): SwitchingScenario[] {
         // Cases:
         // - targetIndex = the slide index to request during testing
@@ -153,5 +150,4 @@ class SimpleProjectionStrategyTest extends ProjectionStrategyTest {
     }
 }
 
-// eslint-disable-next-line no-new
 new SimpleProjectionStrategyTest();

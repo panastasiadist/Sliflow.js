@@ -65,7 +65,7 @@ describe('TimedTransitionPlugin', () => {
                 jest.advanceTimersByTime(100);
 
                 // Verify
-                expect(mockBundle.projector.switch).not.toBeCalled();
+                expect(mockBundle.projector.switch).not.toHaveBeenCalled();
             },
         );
     });
@@ -88,7 +88,7 @@ describe('TimedTransitionPlugin', () => {
                 jest.advanceTimersByTime(1000);
 
                 // Verify
-                expect(mockBundle.projector.switch).not.toBeCalled();
+                expect(mockBundle.projector.switch).not.toHaveBeenCalled();
             });
 
             // eslint-disable-next-line max-len
@@ -106,7 +106,7 @@ describe('TimedTransitionPlugin', () => {
                 jest.advanceTimersByTime(1000);
 
                 // Verify
-                expect(mockBundle.projector.switch).toBeCalledWith('+1');
+                expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
             });
         });
 

@@ -20,6 +20,8 @@ describe('ResizeRefreshPlugin', () => {
     function setup(isHorizontal: boolean, width: number, height: number): void {
         mockBundle = createPluginMockBundle(document.createElement('div'), false, isHorizontal);
         projectorElement = document.createElement('div');
+        // Attach the element, as styles are only computed (and kept up to date) for elements within the document.
+        document.body.appendChild(projectorElement);
         resize(width, height);
 
         (mockBundle.projector.getProjectorElement as jest.Mock).mockReturnValue(projectorElement);
@@ -52,6 +54,7 @@ describe('ResizeRefreshPlugin', () => {
         // Reset
         resetResizeObserverCallbacks();
         jest.clearAllMocks();
+        document.body.innerHTML = '';
     });
 
     it('should disregard the initial callback if it reports the slide length already taken into account', () => {

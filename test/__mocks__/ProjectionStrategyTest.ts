@@ -76,7 +76,7 @@ export default abstract class ProjectionStrategyTest {
      * Defines custom tests of project(), i.e. tests that don't fit the format of the projection scenarios. It's invoked
      * within the describe block of project(), and defines no tests by default.
      */
-    // eslint-disable-next-line class-methods-use-this
+
     protected defineCustomProjectionTests(): void {}
 
     private testProjection(

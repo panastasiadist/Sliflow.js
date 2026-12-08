@@ -24,6 +24,7 @@ jest.mock('../lib/Plugins/TimedTransitionPlugin');
 jest.mock('../lib/Plugins/SlideRefreshPlugin');
 
 jest.mock('../lib/Runtime', () => ({
+    __esModule: true,
     default: jest.fn().mockImplementation(
         (element: unknown, isRTL: unknown, isHorizontal: unknown) =>
             ({
@@ -65,7 +66,6 @@ describe('Slider', () => {
     describe('lifecycle', () => {
         it(`should add the "${HtmlClass.READY}" if the slider element is properly structured`, () => {
             // Execute
-            // eslint-disable-next-line no-new
             new Slider(sliderElement);
 
             // Verify
@@ -93,7 +93,6 @@ describe('Slider', () => {
                 sliderElement.style.direction = dir;
 
                 // Execute
-                // eslint-disable-next-line no-new
                 new Slider(sliderElement);
 
                 // Verify
@@ -119,7 +118,6 @@ describe('Slider', () => {
             'should set the corresponding projection strategy when %s',
             (_description: string, config: Record<string, string>, projectionStrategy: unknown) => {
                 // Execute
-                // eslint-disable-next-line no-new
                 new Slider(sliderElement, config);
 
                 // Verify
@@ -143,7 +141,6 @@ describe('Slider', () => {
             'should throw an exception when replayStrategy has been configured to the invalid value "%s"',
             (replayStrategy: string) => {
                 // Execute & Verify
-                // eslint-disable-next-line no-new
                 expect(() => new Slider(sliderElement, { replayStrategy })).toThrow('Invalid configuration');
                 expect(Projector.prototype.setProjectionStrategy).not.toHaveBeenCalled();
             },
@@ -158,7 +155,6 @@ describe('Slider', () => {
             ],
         ])('%s', (_description: string, config: Record<string, string>, expectedInitialSlide: string | number) => {
             // Execute
-            // eslint-disable-next-line no-new
             new Slider(sliderElement, config);
 
             // Verify

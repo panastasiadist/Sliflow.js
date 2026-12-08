@@ -3,6 +3,7 @@ import Runtime from '../../lib/Runtime';
 import RuntimeInterface from '../../lib/Interfaces/RuntimeInterface';
 
 jest.mock('../../lib/Runtime', () => ({
+    __esModule: true,
     default: jest.fn().mockImplementation(
         (element: unknown, isRTL: unknown, isHorizontal: unknown) =>
             ({

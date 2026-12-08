@@ -70,7 +70,6 @@ class MutationObserver {
         ]);
     }
 
-    // eslint-disable-next-line class-methods-use-this
     takeRecords(): MutationRecord[] {
         return [];
     }

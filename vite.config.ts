@@ -12,12 +12,12 @@ export default defineConfig({
         target: 'es2015',
         lib: {
             // Could also be a dictionary or array of multiple entry points
-            entry: resolve(__dirname, 'lib/Sliflow.ts'),
+            entry: resolve(import.meta.dirname, 'lib/Sliflow.ts'),
             name: 'Sliflow',
             // the proper extensions will be added
             fileName: 'sliflow',
         },
-        rollupOptions: {
+        rolldownOptions: {
             // make sure to externalize deps that shouldn't be bundled
             // into your library
             external: ['vue'],

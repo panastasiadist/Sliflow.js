@@ -60,6 +60,8 @@ describe('Projector', () => {
 
     beforeEach(() => {
         sliderElement = document.createElement('div');
+        // Attach the element, as styles are only computed (and kept up to date) for elements within the document.
+        document.body.appendChild(sliderElement);
         sliderElement.innerHTML = `
             <div class="${HtmlClass.PROJECTOR}" style="width: ${PROJECTOR_WIDTH}px; height: ${PROJECTOR_HEIGHT}px">
                 <div class="${HtmlClass.STAGE}">
@@ -80,6 +82,7 @@ describe('Projector', () => {
 
     afterEach(() => {
         jest.clearAllMocks();
+        document.body.innerHTML = '';
     });
 
     describe('lifecycle operations', () => {

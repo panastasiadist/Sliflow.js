@@ -142,7 +142,6 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
         });
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getProjectionScenarios(): ProjectionScenario[] {
         // Cases:
         // - shouldProject = whether the case should lead to a projection
@@ -280,7 +279,6 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
         return new LoopProjectionStrategy(this.mockBundle.projector);
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getResolutionScenarios(): ResolutionScenario[] {
         // Cases:
         // - activeSlideIndex = the active slide index to resolve
@@ -318,7 +316,6 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
         ];
     }
 
-    // eslint-disable-next-line class-methods-use-this
     protected getSwitchingScenarios(): SwitchingScenario[] {
         // Cases:
         // - targetIndex = the slide index to request during testing
@@ -399,5 +396,4 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
     }
 }
 
-// eslint-disable-next-line no-new
 new LoopProjectionStrategyTest();

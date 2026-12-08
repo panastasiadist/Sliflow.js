@@ -82,6 +82,8 @@ describe('StateUpdatePlugin', () => {
 
     beforeEach(() => {
         sliderElement = document.createElement('div');
+        // Attach the element, as styles are only computed (and kept up to date) for elements within the document.
+        document.body.appendChild(sliderElement);
         slides = [];
         eventToListener = {};
 
@@ -95,6 +97,7 @@ describe('StateUpdatePlugin', () => {
 
     afterEach(() => {
         jest.clearAllMocks();
+        document.body.innerHTML = '';
     });
 
     it('should add the transitioning class to the slider element while transitioning', () => {
