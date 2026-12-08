@@ -123,6 +123,30 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
             expect(slides[1].setOffset).toHaveBeenLastCalledWith(-300, true);
         });
 
+        it('should reset the offsets of all active slides when the slide length changes', () => {
+            // Setup
+            const slides = createSlides(3);
+            setupSlides(this.mockBundle, slides);
+            const strategy = this.getProjectionStrategy();
+
+            // Project the 2nd slide past the last one and go back, so that it stays positioned after the last one.
+            strategy.project(-400);
+            strategy.project(-300);
+
+            // The slider is resized.
+            (this.mockBundle.projector.getSlideLength as jest.MockedFunction<() => number>).mockReturnValue(110);
+            jest.clearAllMocks();
+
+            // Execute
+            // Project the same slide (virtual index 3) with the new length.
+            strategy.project(-330);
+
+            // Verify
+            // The 2nd slide should not remain positioned according to the previous length.
+            expect(slides[1].setOffset).toHaveBeenLastCalledWith(0, true);
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(330, true);
+        });
+
         it('should keep the offsets of previously positioned slides while the active slides are unchanged', () => {
             // Setup
             const slides = createSlides(3);

@@ -31,6 +31,7 @@
 - Showing or hiding a slide through its `hidden` attribute going unnoticed.
 - Timed transitions switching slides while they are being swiped, or shortly after. The interval now starts over once a
   swipe ends.
+- Looping sliders showing overlapping slides after being resized.
 
 ## 0.1.1 - May 16, 2024
 
