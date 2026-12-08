@@ -87,19 +87,15 @@ export default class Slider {
             configuration.getValue<string>('orientationMode', 'horizontal') === 'horizontal',
         );
 
-        const projector = new Projector(runtime, bus);
-
-        // Set the projection strategy that corresponds to the configured replay strategy.
+        // Determine the projection strategy that corresponds to the configured replay strategy.
         const ProjectionStrategy = projectionStrategies.get(configuration.getValue<string>('replayStrategy', 'none'));
 
         if (!ProjectionStrategy) {
             throw new Error('Invalid configuration');
         }
 
-        projector.setProjectionStrategy(new ProjectionStrategy(projector));
-
-        // Reflect the options the stylesheet depends on to the slider element, before any slide is measured, so that
-        // options of the configuration object affect the layout as well.
+        // Reflect the options the stylesheet depends on to the slider element, so that options of the configuration
+        // object affect the layout as well. This precedes the creation of the projector, which measures the layout.
         styledAttributes.forEach((attribute, key) => {
             const value = configuration.getValue<string | null>(key, null);
 
@@ -107,6 +103,10 @@ export default class Slider {
                 element.setAttribute(attribute, value);
             }
         });
+
+        const projector = new Projector(runtime, bus);
+
+        projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
         // Switch to the slide defined by the initialSlideIndex configuration option.
         projector.switch(configuration.getValue('initialSlideIndex', 0));

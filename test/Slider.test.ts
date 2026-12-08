@@ -222,19 +222,19 @@ describe('Slider', () => {
             },
         );
 
-        it('should set the attributes before switching to the initial slide', () => {
+        it('should set the attributes before the slides are first measured', () => {
             // Setup
-            let attributesOnSwitch = {};
+            let attributesOnMeasurement = {};
 
-            jest.spyOn(Projector.prototype, 'switch').mockImplementation(() => {
-                attributesOnSwitch = getSliflowAttributes();
+            jest.spyOn(Projector.prototype, 'setDimensions').mockImplementationOnce(() => {
+                attributesOnMeasurement = getSliflowAttributes();
             });
 
             // Execute
             new Slider(sliderElement, { orientationMode: 'vertical' });
 
             // Verify
-            expect(attributesOnSwitch).toEqual({ [ORIENTATION_MODE]: 'vertical' });
+            expect(attributesOnMeasurement).toEqual({ [ORIENTATION_MODE]: 'vertical' });
         });
 
         it('should not modify the slider element when the configuration is invalid', () => {
