@@ -13,7 +13,7 @@ export default function isClassAttributeChanged(record: MutationRecord): boolean
     const newItems = extractForeignClasses((record.target as HTMLElement).getAttribute('class') || '');
 
     return (
-        newItems.filter((x) => !oldItems.includes(x)).length > 0 ||
-        oldItems.filter((x) => !newItems.includes(x)).length > 0
+        newItems.filter((x) => oldItems.indexOf(x) < 0).length > 0 ||
+        oldItems.filter((x) => newItems.indexOf(x) < 0).length > 0
     );
 }

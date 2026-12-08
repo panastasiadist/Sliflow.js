@@ -7,6 +7,9 @@ import dts from 'vite-plugin-dts';
 export default defineConfig({
     plugins: [vue(), dts()],
     build: {
+        // Pin the output to the browser support documented in docs/guide/about.md, rather than following Vite's default
+        // target, which moves to newer browser versions with Vite releases.
+        target: 'es2015',
         lib: {
             // Could also be a dictionary or array of multiple entry points
             entry: resolve(__dirname, 'lib/Sliflow.ts'),
