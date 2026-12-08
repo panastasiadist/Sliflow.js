@@ -4,6 +4,31 @@ import LoopProjectionStrategy from '../../lib/Strategies/LoopProjectionStrategy'
 import ProjectionStrategyInterface from '../../lib/Interfaces/ProjectionStrategyInterface';
 import Slide from '../../lib/Slide';
 import setupRuntimeMock from '../__mocks__/setupRuntimeMock';
+import { PluginMockBundle } from '../__mocks__/createPluginMockBundle';
+
+function createSlides(count: number): Slide[] {
+    return [...Array(count).keys()].map(
+        () =>
+            ({
+                setOffset: jest.fn(),
+                getIsActive: () => true,
+            }) as unknown as Slide,
+    );
+}
+
+function setupSlides(bundle: PluginMockBundle, slides: Slide[]): void {
+    setupRuntimeMock(
+        bundle.runtime,
+        undefined,
+        () => false,
+        () => true,
+    );
+
+    (bundle.projector.getSlideLength as jest.MockedFunction<() => number>).mockReturnValue(100);
+    (bundle.projector.getSlides as jest.MockedFunction<(activeOnly?: boolean) => Slide[]>).mockImplementation(
+        () => slides,
+    );
+}
 
 class LoopProjectionStrategyTest extends ProjectionStrategyTest {
     constructor() {
@@ -43,6 +68,50 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
                 expect(slide.setOffset).toHaveBeenCalledWith(0, true);
                 // expect(slide.setOffset).toHaveBeenCalledTimes(1);
             });
+        });
+
+        it('should reset the offsets of all active slides when the set of active slides changes', () => {
+            // Setup
+            const slides = createSlides(3);
+            setupSlides(this.mockBundle, slides);
+            const strategy = this.getProjectionStrategy();
+
+            // Project past the last slide, so that the first slide is positioned after the last one.
+            strategy.project(-300);
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(300, true);
+
+            // A slide is added.
+            const newSlides = [...slides, ...createSlides(1)];
+            setupSlides(this.mockBundle, newSlides);
+            jest.clearAllMocks();
+
+            // Execute
+            // Project the 2nd slide (virtual index 5 for 4 slides).
+            strategy.project(-500);
+
+            // Verify
+            // The first slide should not remain positioned after the last one; the 2nd slide should be positioned.
+            newSlides.forEach((slide) => expect(slide.setOffset).toHaveBeenCalledWith(0, true));
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(0, true);
+            expect(newSlides[1].setOffset).toHaveBeenLastCalledWith(400, true);
+        });
+
+        it('should keep the offsets of previously positioned slides while the active slides are unchanged', () => {
+            // Setup
+            const slides = createSlides(3);
+            setupSlides(this.mockBundle, slides);
+            const strategy = this.getProjectionStrategy();
+
+            strategy.project(-300);
+            jest.clearAllMocks();
+
+            // Execute
+            strategy.project(-400);
+
+            // Verify
+            // The first slide (positioned after the last one) is the neighbor of the projected 2nd slide.
+            expect(slides[0].setOffset).not.toHaveBeenCalled();
+            expect(slides[1].setOffset).toHaveBeenLastCalledWith(300, true);
         });
     }
 

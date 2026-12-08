@@ -5,10 +5,18 @@ import SwitchingStrategyInterface from '../../lib/Interfaces/SwitchingStrategyIn
 import setupRuntimeMock from './setupRuntimeMock';
 
 // targetIndex, expectedOffset, expectedSlideIndex, slideCount, slideWidth, isRTL
-type Case = [number, number, number, number, number, boolean];
+type SwitchingCase = [number, number, number, number, number, boolean];
 
-export type Scenario = {
-    cases: Case[];
+export type SwitchingScenario = {
+    cases: SwitchingCase[];
+    description: string;
+};
+
+// activeSlideIndex, currentSlideIndex, slideCount, expectedSlideIndex
+type ResolutionCase = [number, number, number, number];
+
+export type ResolutionScenario = {
+    cases: ResolutionCase[];
     description: string;
 };
 
@@ -25,11 +33,48 @@ export default abstract class SwitchingStrategyTest {
         });
 
         describe(this.constructor.name, () => {
-            this.getScenarios().forEach((scenario: Scenario) => {
-                describe(scenario.description, () => {
-                    scenario.cases.forEach((item: Case) => this.testSwitchingStrategy(...item));
+            describe('switch', () => {
+                this.getSwitchingScenarios().forEach((scenario: SwitchingScenario) => {
+                    describe(scenario.description, () => {
+                        scenario.cases.forEach((item: SwitchingCase) => this.testSwitchingStrategy(...item));
+                    });
                 });
             });
+
+            describe('resolveSlideIndex', () => {
+                this.getResolutionScenarios().forEach((scenario: ResolutionScenario) => {
+                    describe(scenario.description, () => {
+                        scenario.cases.forEach((item: ResolutionCase) => this.testSlideIndexResolution(...item));
+                    });
+                });
+            });
+        });
+    }
+
+    private testSlideIndexResolution(
+        activeSlideIndex: number,
+        currentSlideIndex: number,
+        slideCount: number,
+        expectedSlideIndex: number,
+    ) {
+        const title =
+            `should resolve active slide index ${activeSlideIndex} to slide index ${expectedSlideIndex} ` +
+            `(current slide index: ${currentSlideIndex}, slide count: ${slideCount})`;
+
+        it(title, () => {
+            // Setup
+            const { projector } = this.mockBundle;
+
+            (projector.getSlides as jest.MockedFunction<(activeOnly?: boolean) => Slide[]>).mockImplementation(() =>
+                new Array(slideCount).fill(null),
+            );
+
+            (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockImplementation(
+                () => currentSlideIndex,
+            );
+
+            // Execute & Verify
+            expect(this.getSwitchingStrategy().resolveSlideIndex(activeSlideIndex)).toBe(expectedSlideIndex);
         });
     }
 
@@ -69,7 +114,9 @@ export default abstract class SwitchingStrategyTest {
         });
     }
 
-    protected abstract getScenarios(): Scenario[];
+    protected abstract getResolutionScenarios(): ResolutionScenario[];
+
+    protected abstract getSwitchingScenarios(): SwitchingScenario[];
 
     protected abstract getSwitchingStrategy(): SwitchingStrategyInterface;
 }

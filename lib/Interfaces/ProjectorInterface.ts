@@ -155,6 +155,8 @@ export default interface ProjectorInterface {
     /**
      * Directs the Projector to manage the process of displaying a specific slide.
      * - If an absolute number is provided, the Projector attempts to switch to the slide indicated by the given index.
+     * The actual slide index to switch to is determined by the switching strategy (see
+     * SwitchingStrategyInterface.resolveSlideIndex()), e.g. so that a looping slider doesn't rewind.
      * - If a relative index is provided as a string, such as '+1' or '-1', the slide to switch to is chosen
      * according to the index of the current slide.
      *

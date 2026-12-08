@@ -1,10 +1,36 @@
-import SwitchingStrategyTest, { Scenario } from '../__mocks__/SwitchingStrategyTest';
+import SwitchingStrategyTest, { ResolutionScenario, SwitchingScenario } from '../__mocks__/SwitchingStrategyTest';
 import SwitchingStrategyInterface from '../../lib/Interfaces/SwitchingStrategyInterface';
 import SimpleSwitchingStrategy from '../../lib/Strategies/SimpleSwitchingStrategy';
 
 class SimpleSwitchingStrategyTest extends SwitchingStrategyTest {
     // eslint-disable-next-line class-methods-use-this
-    protected getScenarios(): Scenario[] {
+    protected getResolutionScenarios(): ResolutionScenario[] {
+        // Cases:
+        // - activeSlideIndex = the active slide index to resolve
+        // - currentSlideIndex = the current slide index of the projector
+        // - slideCount = the number of slides to use while testing
+        // - expectedSlideIndex = the slide index the active slide index is expected to be resolved to
+        return [
+            {
+                description: 'when using in-bound indices that should be resolved to themselves',
+                cases: [
+                    [0, 0, 3, 0],
+                    [1, 0, 3, 1],
+                    [2, 1, 3, 2],
+                ],
+            },
+            {
+                description: 'when using out-of-bound indices that should be resolved to themselves (left to switch())',
+                cases: [
+                    [3, 0, 3, 3],
+                    [5, 2, 3, 5],
+                ],
+            },
+        ];
+    }
+
+    // eslint-disable-next-line class-methods-use-this
+    protected getSwitchingScenarios(): SwitchingScenario[] {
         // Cases:
         // - targetIndex = the slide index to request during testing
         // - expectedOffset = the offset that should be projected because of the requested target slide index

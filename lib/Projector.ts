@@ -221,7 +221,9 @@ export default class Projector implements ProjectorInterface {
         } else if (sign === '-') {
             targetIndex -= index;
         } else {
-            targetIndex = index;
+            // An absolute target denotes an active slide. Let the switching strategy determine the slide index that
+            // displays it (e.g. a looping slider shouldn't rewind to the in-bound index of the slide).
+            targetIndex = this.switchingStrategy.resolveSlideIndex(index);
         }
 
         executeUIFunctions([

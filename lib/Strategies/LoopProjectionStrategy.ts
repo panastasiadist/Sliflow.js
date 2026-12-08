@@ -1,3 +1,4 @@
+import Slide from '../Slide';
 import modulo from '../Utilities/modulo';
 import StrategyBase from '../Base/StrategyBase';
 import ProjectionStrategyInterface from '../Interfaces/ProjectionStrategyInterface';
@@ -17,6 +18,13 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
      */
     private lastOffset: number = 0;
 
+    /**
+     * Represents the active slides at the time of the last projection, used for record-keeping purposes.
+     *
+     * @since 0.2.1
+     */
+    private lastSlides: Slide[] = [];
+
     project(offset: number): void {
         const { projector } = this;
         const isHorizontal = this.projector.getRuntime().getIsHorizontal();
@@ -32,6 +40,18 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
 
         if (slides.length === 0) {
             return;
+        }
+
+        // The offsets of slides positioned by previous projections are only valid for the same set of active slides, as
+        // the slide displayed at each virtual position depends on it. If the set has changed (e.g. a slide has been
+        // added, removed, shown or hidden), reset all offsets, so that no slide remains at a stale virtual position
+        // (e.g. overlapping the slide about to be projected).
+        if (
+            slides.length !== this.lastSlides.length ||
+            slides.some((slide, index) => slide !== this.lastSlides[index])
+        ) {
+            slides.forEach((slide) => slide.setOffset(0, isHorizontal));
+            this.lastSlides = slides;
         }
 
         const coefficient = this.projector.getRuntime().getDirectionCoefficient();

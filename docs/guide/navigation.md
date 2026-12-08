@@ -14,7 +14,8 @@ slides relative to the current one, by using relative indices, when clicked.
    attribute, replacing the **[ABSOLUTE_OR_RELATIVE_ZERO_BASED_SLIDE_INDEX]** part with an absolute index value like
    "0", "1", or a relative index value like "-1", "+1", etc.
 3. When a user clicks on a navigation control marked with an absolute slide index, the slider will transition to the
-   associated slide.
+   associated slide. With the [Loop strategy](./replay-strategies.md#the-loop-strategy), the slider transitions the
+   shortest way to that slide, in either direction, rather than rewinding through all slides in between.
 4. If a user clicks on a navigation control marked with a relative **N** slide index, the slider will transition to the
    slide that is positioned **N** places before or after the current slide, depending on the sign of the relative index.
 

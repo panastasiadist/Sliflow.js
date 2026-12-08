@@ -1,10 +1,48 @@
-import SwitchingStrategyTest, { Scenario } from '../__mocks__/SwitchingStrategyTest';
+import SwitchingStrategyTest, { ResolutionScenario, SwitchingScenario } from '../__mocks__/SwitchingStrategyTest';
 import SwitchingStrategyInterface from '../../lib/Interfaces/SwitchingStrategyInterface';
 import LoopSwitchingStrategy from '../../lib/Strategies/LoopSwitchingStrategy';
 
 class LoopSwitchingStrategyTest extends SwitchingStrategyTest {
     // eslint-disable-next-line class-methods-use-this
-    protected getScenarios(): Scenario[] {
+    protected getResolutionScenarios(): ResolutionScenario[] {
+        // Cases:
+        // - activeSlideIndex = the active slide index to resolve
+        // - currentSlideIndex = the current slide index of the projector
+        // - slideCount = the number of slides to use while testing
+        // - expectedSlideIndex = the slide index the active slide index is expected to be resolved to
+        return [
+            {
+                description: 'when resolving the current slide that should be resolved to the current slide index',
+                cases: [
+                    [1, 1, 3, 1],
+                    [1, 16, 5, 16],
+                    [2, -3, 5, -3],
+                ],
+            },
+            {
+                description: 'when resolving another slide that should be resolved to the closest slide index',
+                cases: [
+                    [2, 16, 5, 17],
+                    [0, 16, 5, 15],
+                    [4, 16, 5, 14],
+                    [0, 2, 3, 3],
+                ],
+            },
+            {
+                description:
+                    // eslint-disable-next-line max-len
+                    'when the slide count has changed that should be resolved to the closest slide index, preferring forward on ties',
+                cases: [[5, 14, 6, 17]],
+            },
+            {
+                description: 'when there are no slides that should be resolved to the active slide index as is',
+                cases: [[0, 7, 0, 0]],
+            },
+        ];
+    }
+
+    // eslint-disable-next-line class-methods-use-this
+    protected getSwitchingScenarios(): SwitchingScenario[] {
         // Cases:
         // - targetIndex = the slide index to request during testing
         // - expectedOffset = the offset that should be projected because of the requested target slide index

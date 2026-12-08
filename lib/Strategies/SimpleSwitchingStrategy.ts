@@ -8,6 +8,12 @@ import SwitchingStrategyInterface from '../Interfaces/SwitchingStrategyInterface
  * @since 0.1.0
  */
 export default class SimpleSwitchingStrategy extends StrategyBase implements SwitchingStrategyInterface {
+    // Slide indices of this strategy are always in-bound, i.e. they coincide with the active slide indices.
+    // eslint-disable-next-line class-methods-use-this
+    resolveSlideIndex(activeSlideIndex: number): number {
+        return activeSlideIndex;
+    }
+
     switch(targetIndex: number): void {
         const { projector } = this;
         const slideCount = projector.getSlides().length;

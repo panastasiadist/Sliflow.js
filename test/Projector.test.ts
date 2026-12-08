@@ -54,6 +54,7 @@ describe('Projector', () => {
         };
 
         mockSwitchingStrategy = {
+            resolveSlideIndex: jest.fn((activeSlideIndex: number) => activeSlideIndex),
             switch: jest.fn((targetIndex: number) => {
                 projector.setCurrentSlide(targetIndex);
                 projector.setCurrentSlideIndex(targetIndex);
@@ -276,6 +277,37 @@ describe('Projector', () => {
                 expect(mockSwitchingStrategy.switch).toHaveBeenNthCalledWith(1, initialSlide);
                 expect(mockSwitchingStrategy.switch).toHaveBeenNthCalledWith(2, expectedSlide);
                 expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(2);
+            },
+        );
+
+        it.each([[0], [2]])(
+            'should switch to the slide index determined by the switching strategy for the absolute target %s',
+            (absoluteTargetSlide: number) => {
+                // Setup
+                // Emulate a strategy whose slide indices are offset by 10 from the active slide indices.
+                (mockSwitchingStrategy.resolveSlideIndex as jest.Mock).mockImplementationOnce(
+                    (activeSlideIndex) => (activeSlideIndex as number) + 10,
+                );
+
+                // Execute
+                projector.switch(absoluteTargetSlide.toString());
+
+                // Verify
+                expect(mockSwitchingStrategy.resolveSlideIndex).toHaveBeenCalledWith(absoluteTargetSlide);
+                expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(1);
+                expect(mockSwitchingStrategy.switch).toHaveBeenCalledWith(absoluteTargetSlide + 10);
+            },
+        );
+
+        it.each([['+1'], ['-1'], ['+0']])(
+            'should not involve the switching strategy in determining the slide index for the relative target %s',
+            (relativeTargetSlide: string) => {
+                // Execute
+                projector.switch(relativeTargetSlide);
+
+                // Verify
+                expect(mockSwitchingStrategy.resolveSlideIndex).not.toHaveBeenCalled();
+                expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(1);
             },
         );
     });
