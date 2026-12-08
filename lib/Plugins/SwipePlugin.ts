@@ -1,4 +1,3 @@
-import BusEvent from '../Enums/BusEvent';
 import HtmlClass from '../Enums/HtmlClass';
 import PluginBase from '../Base/PluginBase';
 import isPassiveEventListenerSupported from '../Utilities/isPassiveEventListenerSupported';
@@ -104,10 +103,16 @@ export default class SwipePlugin extends PluginBase {
      * @since 0.1.0
      */
     private onSwipeEnd(): void {
+        // Ignore events that don't end a gesture in progress, e.g. the mouse leaving the projector without a button
+        // having been pressed, so that no transition is reported as finished without having been started.
+        if (this.startPosition === null) {
+            return;
+        }
+
         this.startPosition = null;
         this.lastPosition = null;
         this.sliderElement.classList.remove(HtmlClass.SWIPING);
-        this.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+        this.projector.finishTransition();
     }
 
     /**
@@ -143,10 +148,17 @@ export default class SwipePlugin extends PluginBase {
      * @param position The starting position of the gesture in pixels.
      */
     private onSwipeStart(position: number): void {
+        // A gesture that is already in progress (e.g. when another finger touches the screen) is restarted from the
+        // given position, without starting another transition, so that every started transition is finished once.
+        const isGestureInProgress = this.startPosition !== null;
+
         this.startPosition = position;
         this.lastPosition = position;
         this.rtlCoefficient = this.runtime.getDirectionCoefficient() * -1;
         this.sliderElement.classList.add(HtmlClass.SWIPING);
-        this.bus.notify(BusEvent.TRANSITIONING_STARTED);
+
+        if (!isGestureInProgress) {
+            this.projector.startTransition();
+        }
     }
 }

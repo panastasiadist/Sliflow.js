@@ -66,6 +66,13 @@ export default class Projector implements ProjectorInterface {
     private switchingStrategy: SwitchingStrategyInterface;
 
     /**
+     * The number of transitions (e.g. slide switches or swipe gestures) that are currently in progress.
+     *
+     * @since 0.2.1
+     */
+    private transitionCount: number = 0;
+
+    /**
      * Constructor for this class.
      * It populates the instance with slides, sets their dimensions, and initializes necessary elements.
      *
@@ -97,6 +104,20 @@ export default class Projector implements ProjectorInterface {
 
         this.setSlides();
         this.setDimensions();
+    }
+
+    finishTransition(): void {
+        // A transition that was never started can't be finished, so the count never goes below zero.
+        if (this.transitionCount === 0) {
+            return;
+        }
+
+        this.transitionCount -= 1;
+
+        // Overlapping transitions are reported as one, which finishes once all of them have finished.
+        if (this.transitionCount === 0) {
+            this.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+        }
     }
 
     getCurrentOffset(): number {
@@ -205,6 +226,15 @@ export default class Projector implements ProjectorInterface {
         this.switchingStrategy = switchingStrategy;
     }
 
+    startTransition(): void {
+        this.transitionCount += 1;
+
+        // Overlapping transitions are reported as one, which starts along with the first of them.
+        if (this.transitionCount === 1) {
+            this.bus.notify(BusEvent.TRANSITIONING_STARTED);
+        }
+    }
+
     switch(targetSlide: number | string): void {
         const matches = targetSlide.toString().match(/^([-+]?)(\d+)$/) as RegExpMatchArray | null;
 
@@ -227,9 +257,9 @@ export default class Projector implements ProjectorInterface {
         }
 
         executeUIFunctions([
-            () => this.bus.notify(BusEvent.TRANSITIONING_STARTED),
+            () => this.startTransition(),
             () => this.switchingStrategy.switch(targetIndex),
-            () => this.bus.notify(BusEvent.TRANSITIONING_FINISHED),
+            () => this.finishTransition(),
         ]);
     }
 }

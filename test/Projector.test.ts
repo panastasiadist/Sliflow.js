@@ -8,12 +8,14 @@ import Bus from './__mocks__/Bus';
 import Runtime from './__mocks__/Runtime';
 import setupRuntimeMock from './__mocks__/setupRuntimeMock';
 import HtmlClass from '../lib/Enums/HtmlClass';
+import BusEvent from '../lib/Enums/BusEvent';
 
 describe('Projector', () => {
     let mockRuntime: RuntimeInterface;
     let mockProjectionStrategy: ProjectionStrategyInterface;
     let mockSwitchingStrategy: SwitchingStrategyInterface;
     let projector: Projector;
+    let bus: Bus;
     let sliderElement: HTMLElement;
 
     // Dimensions of the projector element's content box, set by its inline style.
@@ -76,7 +78,8 @@ describe('Projector', () => {
         `;
 
         mockRuntime = new Runtime(sliderElement, false, true);
-        projector = new Projector(mockRuntime, new Bus());
+        bus = new Bus();
+        projector = new Projector(mockRuntime, bus);
 
         projector.setSwitchingStrategy(mockSwitchingStrategy);
         projector.setProjectionStrategy(mockProjectionStrategy);
@@ -310,6 +313,82 @@ describe('Projector', () => {
                 expect(mockSwitchingStrategy.switch).toHaveBeenCalledTimes(1);
             },
         );
+    });
+
+    describe('transition tracking', () => {
+        function getTransitionNotifications(): unknown[] {
+            return (bus.notify as jest.Mock).mock.calls
+                .map((args) => args[0])
+                .filter((event) =>
+                    [BusEvent.TRANSITIONING_STARTED, BusEvent.TRANSITIONING_FINISHED].includes(event as BusEvent),
+                );
+        }
+
+        it('should notify the start and the finish of a switch', () => {
+            // Execute
+            projector.switch(1);
+
+            // Verify
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
+
+        it('should notify the start and the finish of a single transition', () => {
+            // Execute & Verify
+            projector.startTransition();
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
+
+        it('should report overlapping transitions as one, finishing once all of them have finished', () => {
+            // Execute & Verify
+            projector.startTransition();
+            projector.startTransition();
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
+
+        it('should not notify the finish of a transition while a switch overlaps with another transition', () => {
+            // Execute & Verify
+            projector.startTransition();
+            projector.switch(1);
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
+
+        it('should ignore finishing a transition that has not been started', () => {
+            // Execute & Verify
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([]);
+
+            // The ignored call should not affect the transitions that follow.
+            projector.startTransition();
+            projector.finishTransition();
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
     });
 
     describe('slide projection', () => {

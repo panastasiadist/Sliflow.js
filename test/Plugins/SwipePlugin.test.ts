@@ -278,6 +278,99 @@ describe('SwipePlugin', () => {
         );
     });
 
+    describe('transition tracking', () => {
+        function dispatch(eventType: GestureEvent, clientPos = 0) {
+            projectorElement.dispatchEvent(createGesturePositionEventFromEventType(eventType, true, clientPos));
+        }
+
+        beforeEach(() => {
+            // Setup
+            setupRuntime(false, true);
+            mockConfig({ swipe: 'true' });
+            plugin.init();
+        });
+
+        it.each([
+            [GestureEvent.TouchStart, GestureEvent.TouchEnd],
+            [GestureEvent.MouseDown, GestureEvent.MouseUp],
+            [GestureEvent.MouseDown, GestureEvent.MouseLeave],
+        ])(
+            'starts a transition on %s and finishes it on %s',
+            (startEventType: GestureEvent, endEventType: GestureEvent) => {
+                // Execute & Verify
+                dispatch(startEventType);
+                expect(mockBundle.projector.startTransition).toHaveBeenCalledTimes(1);
+                expect(mockBundle.projector.finishTransition).not.toHaveBeenCalled();
+
+                dispatch(endEventType);
+                expect(mockBundle.projector.startTransition).toHaveBeenCalledTimes(1);
+                expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
+            },
+        );
+
+        it.each([[GestureEvent.TouchEnd], [GestureEvent.MouseUp], [GestureEvent.MouseLeave]])(
+            'does not finish a transition on %s without a gesture in progress',
+            (endEventType: GestureEvent) => {
+                // Execute
+                dispatch(endEventType);
+
+                // Verify
+                expect(mockBundle.projector.finishTransition).not.toHaveBeenCalled();
+            },
+        );
+
+        it('does not finish a transition twice when a gesture ends with more than one event', () => {
+            // Execute
+            dispatch(GestureEvent.MouseDown);
+            dispatch(GestureEvent.MouseUp);
+            dispatch(GestureEvent.MouseLeave);
+
+            // Verify
+            expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not start another transition when a gesture restarts while in progress', () => {
+            // Execute
+            dispatch(GestureEvent.TouchStart, 0);
+            dispatch(GestureEvent.TouchStart, 50);
+            dispatch(GestureEvent.TouchMove, 60);
+            dispatch(GestureEvent.TouchEnd);
+
+            // Verify
+            expect(mockBundle.projector.startTransition).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
+
+            // The gesture should continue from the position where it restarted.
+            expect(mockBundle.projector.project).toHaveBeenCalledWith(10, true);
+        });
+
+        it('finishes the transition of a gesture before switching on reaching the threshold', () => {
+            // Setup
+            mockConfig({ swipe: 'true', swipeTransitionThreshold: '50' });
+            plugin = new SwipePlugin(
+                mockBundle.runtime,
+                mockBundle.configuration,
+                mockBundle.projector,
+                mockBundle.bus,
+            );
+            projectorElement = document.createElement('div');
+            plugin.init();
+
+            // Execute
+            dispatch(GestureEvent.TouchStart, 100);
+            dispatch(GestureEvent.TouchMove, 0);
+            dispatch(GestureEvent.TouchEnd);
+
+            // Verify
+            expect(mockBundle.projector.startTransition).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
+            expect((mockBundle.projector.finishTransition as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+                (mockBundle.projector.switch as jest.Mock).mock.invocationCallOrder[0],
+            );
+        });
+    });
+
     describe('when initialized with a swipeAccelerationMultiplier value', () => {
         it.each([
             ['left-to-right', 0.5, 'horizontal', 0, 100, 50], // left-to-right gesture

@@ -10,6 +10,15 @@ import ProjectionStrategyInterface from './ProjectionStrategyInterface';
  */
 export default interface ProjectorInterface {
     /**
+     * Marks the end of a transition started with startTransition(). TRANSITIONING_FINISHED is notified only once every
+     * transition in progress has finished, so that overlapping transitions are reported as a single one. Calls without
+     * a transition in progress are ignored.
+     *
+     * @since 0.2.1
+     */
+    finishTransition(): void;
+
+    /**
      * Returns the offset that the projector is presenting.
      *
      * @since 0.1.0
@@ -151,6 +160,15 @@ export default interface ProjectorInterface {
      * @param switchingStrategy - The implementation of the switching strategy.
      */
     setSwitchingStrategy(switchingStrategy: SwitchingStrategyInterface): void;
+
+    /**
+     * Marks the start of a transition, such as a slide switch or a swipe gesture. TRANSITIONING_STARTED is notified
+     * only if no other transition is in progress, so that overlapping transitions are reported as a single one. Each
+     * call should be paired with a call to finishTransition().
+     *
+     * @since 0.2.1
+     */
+    startTransition(): void;
 
     /**
      * Directs the Projector to manage the process of displaying a specific slide.
