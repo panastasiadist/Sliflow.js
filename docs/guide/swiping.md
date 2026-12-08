@@ -65,4 +65,5 @@ Add the **`data-sliflow-swipe-transition-threshold="[NUMBER]"`** HTML attribute 
 ```
 
 In the example above, the slider will automatically switch to the previous or next slide, depending on the direction of
-the user's gesture, once the latter has covered a sliding distance of 10px.
+the user's gesture, once the latter has covered a sliding distance of 10px. A gesture that ends before covering that
+distance has no effect: the slider moves back to its current slide.

@@ -562,6 +562,102 @@ describe('SwipePlugin', () => {
         });
     });
 
+    describe('releasing a swipe that has not switched slide', () => {
+        function dispatch(eventType: string, clientX = 0) {
+            const options = eventType.startsWith('touch')
+                ? { touches: [{ clientX } as unknown as Touch] }
+                : { clientX };
+            const EventClass = eventType.startsWith('touch') ? TouchEvent : MouseEvent;
+
+            projectorElement.dispatchEvent(new EventClass(eventType, options));
+        }
+
+        function init(config: Record<string, unknown>) {
+            setupRuntime(false, true);
+            mockConfig({ swipe: 'true', ...config });
+            plugin.init();
+        }
+
+        it.each([
+            ['touchstart', 'touchmove', 'touchend'],
+            ['touchstart', 'touchmove', 'touchcancel'],
+            ['mousedown', 'mousemove', 'mouseup'],
+            ['mousedown', 'mousemove', 'mouseleave'],
+        ])(
+            'moves back to the current slide on %s, %s and %s, when a threshold is set',
+            (start: string, move: string, end: string) => {
+                // Setup
+                init({ swipeTransitionThreshold: '50' });
+
+                // Execute
+                dispatch(start, 100);
+                dispatch(move, 80);
+                dispatch(end);
+
+                // Verify
+                expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+                expect(mockBundle.projector.switch).toHaveBeenCalledWith('+0');
+                expect((mockBundle.projector.finishTransition as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+                    (mockBundle.projector.switch as jest.Mock).mock.invocationCallOrder[0],
+                );
+            },
+        );
+
+        it.each([
+            ['touchstart', 'touchmove', 'touchend'],
+            ['touchstart', 'touchmove', 'touchcancel'],
+            ['mousedown', 'mousemove', 'mouseup'],
+            ['mousedown', 'mousemove', 'mouseleave'],
+        ])(
+            'issues no other switch on %s, %s and %s, once the threshold has switched slide',
+            (start: string, move: string, end: string) => {
+                // Setup
+                init({ swipeTransitionThreshold: '50' });
+
+                // Execute
+                dispatch(start, 100);
+                dispatch(move, 80); // Moves the slides before reaching the threshold.
+                dispatch(move, 40);
+                dispatch(move, 20);
+                dispatch(end);
+
+                // Verify
+                expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+                expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
+            },
+        );
+
+        it('leaves the slides where they have been dragged to without a threshold', () => {
+            // Setup
+            init({});
+
+            // Execute
+            dispatch('touchstart', 100);
+            dispatch('touchmove', 80);
+            dispatch('touchend');
+
+            // Verify
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+        });
+
+        it('does not switch after a press without any movement', () => {
+            // Setup
+            init({ swipeTransitionThreshold: '50' });
+            dispatch('mousedown', 100);
+            dispatch('mousemove', 80);
+            dispatch('mouseup');
+            jest.clearAllMocks();
+
+            // Execute
+            dispatch('mousedown', 100);
+            dispatch('mousemove', 100);
+            dispatch('mouseup');
+
+            // Verify
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+        });
+    });
+
     describe('when initialized with a swipeAccelerationMultiplier value', () => {
         it.each([
             ['left-to-right', 0.5, 'horizontal', 0, 100, 50], // left-to-right gesture

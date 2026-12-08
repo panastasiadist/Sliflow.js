@@ -18,6 +18,13 @@ const CLICK_TOLERANCE = 5;
  */
 export default class SwipePlugin extends PluginBase {
     /**
+     * Indicates whether the latest gesture has moved the slides.
+     *
+     * @since 0.2.1
+     */
+    private hasMovedSlides = false;
+
+    /**
      * Indicates whether the latest gesture has dragged the slides, in which case the click that may follow it is
      * suppressed.
      *
@@ -100,11 +107,11 @@ export default class SwipePlugin extends PluginBase {
             { passive: true },
         );
 
-        element.addEventListener('touchend', () => this.onSwipeEnd());
+        element.addEventListener('touchend', () => this.onSwipeRelease());
 
         // The browser cancels a touch gesture that it takes over (e.g. in order to scroll), in which case no touchend
         // event follows.
-        element.addEventListener('touchcancel', () => this.onSwipeEnd());
+        element.addEventListener('touchcancel', () => this.onSwipeRelease());
 
         element.addEventListener('mousedown', (e: MouseEvent) => {
             // Only the primary button swipes. Others open menus and the like, which may swallow the mouseup event.
@@ -117,9 +124,9 @@ export default class SwipePlugin extends PluginBase {
             this.onSwipeProgress(isHorizontal ? e.clientX : e.clientY),
         );
 
-        element.addEventListener('mouseleave', () => this.onSwipeEnd());
+        element.addEventListener('mouseleave', () => this.onSwipeRelease());
 
-        element.addEventListener('mouseup', () => this.onSwipeEnd());
+        element.addEventListener('mouseup', () => this.onSwipeRelease());
 
         // Native drag and drop (e.g. of images and links) would take over the mouse, so that no further mouse events,
         // including the one ending the gesture, would be received.
@@ -193,8 +200,30 @@ export default class SwipePlugin extends PluginBase {
             return;
         }
 
+        this.hasMovedSlides = this.hasMovedSlides || movement !== 0;
         this.lastPosition = position;
         this.projector.project(movement * this.swipeDistanceMultiplier, true);
+    }
+
+    /**
+     * Handles the user letting go of a mouse or touch navigation gesture.
+     *
+     * @since 0.2.1
+     */
+    private onSwipeRelease(): void {
+        // A gesture that has reached the threshold has already ended, having switched slide, so letting go of it must
+        // not issue any other switch.
+        if (this.startPosition === null) {
+            return;
+        }
+
+        this.onSwipeEnd();
+
+        // With a threshold, swiping is a means of switching slides, so a gesture falling short of it is undone, rather
+        // than leaving the slides wherever they have been dragged to.
+        if (this.swipeTransitionThreshold && this.hasMovedSlides) {
+            this.projector.switch('+0');
+        }
     }
 
     /**
@@ -215,6 +244,7 @@ export default class SwipePlugin extends PluginBase {
         this.sliderElement.classList.add(HtmlClass.SWIPING);
 
         if (!isGestureInProgress) {
+            this.hasMovedSlides = false;
             this.projector.startTransition();
             this.bus.notify(BusEvent.SWIPING_STARTED);
         }
