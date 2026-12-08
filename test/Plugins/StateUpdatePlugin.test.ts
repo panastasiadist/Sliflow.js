@@ -1,0 +1,276 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { createPluginMockBundle, PluginMockBundle } from '../__mocks__/createPluginMockBundle';
+import setupRuntimeMock from '../__mocks__/setupRuntimeMock';
+import StateUpdatePlugin from '../../lib/Plugins/StateUpdatePlugin';
+import BusEvent from '../../lib/Enums/BusEvent';
+import HtmlClass from '../../lib/Enums/HtmlClass';
+import { BusListenerFunction } from '../../lib/Interfaces/BusInterface';
+import Slide from '../../lib/Slide';
+
+describe('StateUpdatePlugin', () => {
+    let mockBundle: PluginMockBundle;
+    let sliderElement: HTMLElement;
+    let slides: Slide[];
+    let eventToListener: Partial<Record<BusEvent, BusListenerFunction>>;
+
+    /**
+     * Creates a slide, along with an indicator for it, both of which are hidden if the slide is inactive.
+     */
+    function addSlide(isActive = true, indicatorSlideIndex: string | null = null): Slide {
+        const slideElement = document.createElement('div');
+        const indicatorElement = document.createElement('button');
+
+        if (!isActive) {
+            slideElement.style.display = 'none';
+            indicatorElement.style.display = 'none';
+        }
+
+        const activeCount = slides.filter((slide) => slide.getIsActive()).length;
+        indicatorElement.setAttribute(
+            'data-sliflow-slide-indicator',
+            indicatorSlideIndex ?? (isActive ? activeCount : 99).toString(),
+        );
+
+        sliderElement.appendChild(slideElement);
+        sliderElement.appendChild(indicatorElement);
+
+        const slide = new Slide(slideElement);
+        slide.setIsActive();
+        slides.push(slide);
+
+        return slide;
+    }
+
+    function getIndicator(slideIndex: number | string): HTMLElement {
+        return sliderElement.querySelector(`[data-sliflow-slide-indicator="${slideIndex}"]`) as HTMLElement;
+    }
+
+    function getClasses(element: HTMLElement): string[] {
+        return Array.from(element.classList).sort();
+    }
+
+    /**
+     * Makes the active slide with the given index the current one, and notifies that the current slide has been set.
+     */
+    function setCurrentSlide(currentIndex: number): void {
+        slides
+            .filter((slide) => slide.getIsActive())
+            .forEach((slide, index) => slide.setCurrentPosition(index - currentIndex));
+
+        mockBundle.bus.notify(BusEvent.CURRENT_SLIDE_SET);
+    }
+
+    beforeAll(() => {
+        mockBundle = createPluginMockBundle();
+
+        setupRuntimeMock(mockBundle.runtime, () => sliderElement);
+
+        (mockBundle.projector.getSlides as jest.MockedFunction<(activeOnly?: boolean) => Slide[]>).mockImplementation(
+            (activeOnly = true) => (activeOnly ? slides.filter((slide) => slide.getIsActive()) : slides),
+        );
+
+        (
+            mockBundle.bus.subscribe as jest.MockedFunction<(event: BusEvent, fn: BusListenerFunction) => void>
+        ).mockImplementation((event: BusEvent, fn: BusListenerFunction) => {
+            eventToListener[event] = fn;
+        });
+
+        (mockBundle.bus.notify as jest.MockedFunction<(event: BusEvent) => void>).mockImplementation(
+            (event: BusEvent) => eventToListener[event]?.(event),
+        );
+    });
+
+    beforeEach(() => {
+        sliderElement = document.createElement('div');
+        slides = [];
+        eventToListener = {};
+
+        new StateUpdatePlugin(
+            mockBundle.runtime,
+            mockBundle.configuration,
+            mockBundle.projector,
+            mockBundle.bus,
+        ).init();
+    });
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('should add the transitioning class to the slider element while transitioning', () => {
+        // Execute & Verify
+        mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+        expect(sliderElement.classList.contains(HtmlClass.TRANSITIONING)).toBe(true);
+
+        mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+        expect(sliderElement.classList.contains(HtmlClass.TRANSITIONING)).toBe(false);
+    });
+
+    it('should add the ready class to the slider element when the slider is ready', () => {
+        // Execute
+        mockBundle.bus.notify(BusEvent.SLIDER_READY);
+
+        // Verify
+        expect(sliderElement.classList.contains(HtmlClass.READY)).toBe(true);
+    });
+
+    it('should notify the start and end of each state update', () => {
+        // Setup
+        addSlide();
+
+        // Execute
+        mockBundle.bus.notify(BusEvent.SLIDER_READY);
+        setCurrentSlide(0);
+
+        // Verify
+        expect((mockBundle.bus.notify as jest.Mock).mock.calls.map((call) => call[0])).toEqual([
+            BusEvent.SLIDER_READY,
+            BusEvent.STATE_UPDATE_STARTED,
+            BusEvent.STATE_UPDATE_FINISHED,
+            BusEvent.CURRENT_SLIDE_SET,
+            BusEvent.STATE_UPDATE_STARTED,
+            BusEvent.STATE_UPDATE_FINISHED,
+        ]);
+    });
+
+    describe('when the current slide is set', () => {
+        it('should add the position, first and last classes to the active slides and their active indicators', () => {
+            // Setup
+            const [firstSlide, secondSlide, hiddenSlide, thirdSlide] = [
+                addSlide(),
+                addSlide(),
+                addSlide(false),
+                addSlide(),
+            ];
+
+            // Execute
+            setCurrentSlide(1);
+
+            // Verify
+            expect(getClasses(firstSlide.getElement())).toEqual([`${HtmlClass.CURRENT}-p1`, HtmlClass.FIRST]);
+            expect(getClasses(secondSlide.getElement())).toEqual([HtmlClass.CURRENT]);
+            expect(getClasses(hiddenSlide.getElement())).toEqual([]);
+            expect(getClasses(thirdSlide.getElement())).toEqual([`${HtmlClass.CURRENT}-n1`, HtmlClass.LAST]);
+
+            expect(getClasses(getIndicator(0))).toEqual([`${HtmlClass.CURRENT}-p1`, HtmlClass.FIRST]);
+            expect(getClasses(getIndicator(1))).toEqual([HtmlClass.CURRENT]);
+            expect(getClasses(getIndicator(99))).toEqual([]);
+            expect(getClasses(getIndicator(2))).toEqual([`${HtmlClass.CURRENT}-n1`, HtmlClass.LAST]);
+        });
+
+        it('should replace the classes set for the previous current slide', () => {
+            // Setup
+            const [firstSlide, secondSlide, thirdSlide] = [addSlide(), addSlide(), addSlide()];
+            firstSlide.getElement().classList.add('custom');
+            setCurrentSlide(0);
+
+            // Execute
+            setCurrentSlide(2);
+
+            // Verify
+            expect(getClasses(firstSlide.getElement())).toEqual(['custom', `${HtmlClass.CURRENT}-p2`, HtmlClass.FIRST]);
+            expect(getClasses(secondSlide.getElement())).toEqual([`${HtmlClass.CURRENT}-p1`]);
+            expect(getClasses(thirdSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.LAST]);
+            expect(getClasses(getIndicator(0))).toEqual([`${HtmlClass.CURRENT}-p2`, HtmlClass.FIRST]);
+        });
+
+        it('should remove the classes of slides and indicators that have become inactive', () => {
+            // Setup
+            const [firstSlide, secondSlide] = [addSlide(), addSlide()];
+            setCurrentSlide(0);
+
+            // Execute
+            secondSlide.getElement().style.display = 'none';
+            getIndicator(1).style.display = 'none';
+            secondSlide.setIsActive();
+            setCurrentSlide(0);
+
+            // Verify
+            expect(getClasses(firstSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST, HtmlClass.LAST]);
+            expect(getClasses(secondSlide.getElement())).toEqual([]);
+            expect(getClasses(getIndicator(1))).toEqual([]);
+        });
+
+        it('should disregard indicators without a valid slide index', () => {
+            // Setup
+            addSlide(true, 'invalid');
+
+            // Execute
+            setCurrentSlide(0);
+
+            // Verify
+            expect(getClasses(getIndicator('invalid'))).toEqual([]);
+        });
+
+        it.each([
+            [0, [HtmlClass.START]],
+            [1, []],
+            [2, [HtmlClass.END]],
+        ])(
+            'should set the start and end classes of the slider element when the current index is %s',
+            (index, classes) => {
+                // Setup
+                addSlide();
+                addSlide();
+                addSlide();
+                setCurrentSlide(index === 0 ? 2 : 0);
+
+                // Execute
+                setCurrentSlide(index);
+
+                // Verify
+                expect(getClasses(sliderElement)).toEqual(classes);
+            },
+        );
+
+        it('should add both the start and end classes to the slider element when there is a single slide', () => {
+            // Setup
+            addSlide();
+
+            // Execute
+            setCurrentSlide(0);
+
+            // Verify
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.END, HtmlClass.START]);
+        });
+
+        it('should not update the classes when neither the current slide nor the slide count have changed', () => {
+            // Setup
+            const [firstSlide] = [addSlide(), addSlide()];
+            setCurrentSlide(0);
+            firstSlide.getElement().classList.add(`${HtmlClass.CURRENT}-n5`);
+
+            // Execute
+            setCurrentSlide(0);
+
+            // Verify
+            expect(firstSlide.getElement().classList.contains(`${HtmlClass.CURRENT}-n5`)).toBe(true);
+        });
+
+        it('should update the classes when the slide count has changed', () => {
+            // Setup
+            const [firstSlide] = [addSlide(), addSlide()];
+            setCurrentSlide(0);
+
+            // Execute
+            addSlide();
+            setCurrentSlide(0);
+
+            // Verify
+            expect(getClasses(getIndicator(2))).toEqual([`${HtmlClass.CURRENT}-n2`, HtmlClass.LAST]);
+            expect(getClasses(firstSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST]);
+        });
+
+        it('should not update the classes when there is no current slide', () => {
+            // Setup
+            const slide = addSlide();
+
+            // Execute
+            mockBundle.bus.notify(BusEvent.CURRENT_SLIDE_SET);
+
+            // Verify
+            expect(getClasses(slide.getElement())).toEqual([]);
+            expect(getClasses(sliderElement)).toEqual([]);
+        });
+    });
+});

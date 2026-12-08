@@ -13,6 +13,7 @@
 - Navigation controls added after the slider was created, outside its slides, not navigating.
 - Changes to the `display` style of a slide or the `direction` style of the slider being misdetected when its `style`
   attribute contains values with semicolons or colons, such as `url()` values.
+- A slider with a single active slide not getting the `sliflow-end` class, along with `sliflow-start`.
 
 ## 0.1.1 - May 16, 2024
 
