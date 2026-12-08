@@ -25,14 +25,13 @@ The details of changes for each release can be found in the
 
 ## Pre-1.0 stage
 
-Sliflow is currently in its pre-1.0 stage, although it has been successfully used in production for several months.
+Sliflow is currently in its pre-1.0 stage, although it has been successfully used in production for a few years.
 Therefore, its public-facing features may undergo changes that might not always be backwards-compatible. In the event of
-such changes, a notice will be issued in both the CHANGELOG and this README file, providing detailed instructions to
-assist you in adjusting your project.
+such changes, the CHANGELOG file will be updated as necessary.
 
 ## License
 
 This project is licensed under the [MIT](https://opensource.org/licenses/MIT) license.
-Copyright (c) 2024-present, Panagiotis Anastasiadis
+Copyright (c) 2026-present, Panagiotis Anastasiadis
 
 
