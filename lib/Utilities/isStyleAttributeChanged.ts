@@ -2,7 +2,7 @@
  * The style of a detached element, used to parse old style attributes. It is created on first use, rather than when the
  * module is loaded, so that the library can be loaded without a DOM.
  *
- * @since 0.3.0
+ * @since 0.2.1
  */
 let parsingStyle: CSSStyleDeclaration | undefined;
 

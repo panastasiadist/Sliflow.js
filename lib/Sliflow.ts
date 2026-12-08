@@ -5,7 +5,7 @@ import Slider from './Slider';
  *
  * @since 0.1.0
  * @param element - The HTML element for which the new slider will be created.
- * @param config - An optional set of configuration options (since 0.3.0), which override the corresponding
+ * @param config - An optional set of configuration options (since 0.2.1), which override the corresponding
  * "data-sliflow-*" attributes of the slider element. Each option is keyed by the name of its attribute, without the
  * "data-sliflow-" prefix and in camelCase (e.g. "replayStrategy" for "data-sliflow-replay-strategy").
  * @returns The new Slider instance.

@@ -20,7 +20,7 @@ import RewindProjectionStrategy from './Strategies/RewindProjectionStrategy';
 /**
  * The projection strategies, mapped to the values of the replayStrategy configuration option that select them.
  *
- * @since 0.3.0
+ * @since 0.2.1
  */
 const projectionStrategies = new Map<string, new (projector: ProjectorInterface) => ProjectionStrategyInterface>([
     ['none', SimpleProjectionStrategy],
@@ -31,7 +31,7 @@ const projectionStrategies = new Map<string, new (projector: ProjectorInterface)
 /**
  * The plugins that provide necessary or optional functionality, in the order of their initialization.
  *
- * @since 0.3.0
+ * @since 0.2.1
  */
 const plugins = [
     DirectionRefreshPlugin,

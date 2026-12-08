@@ -6,7 +6,7 @@ import SimpleProjectionStrategy from './SimpleProjectionStrategy';
  * one, rather than looping. Slide indices beyond the first and last slides wrap around, and only offsets where real
  * slides are present are projected.
  *
- * @since 0.3.0
+ * @since 0.2.1
  */
 export default class RewindProjectionStrategy extends SimpleProjectionStrategy {
     protected getInBoundSlideIndex(slideIndex: number): number {

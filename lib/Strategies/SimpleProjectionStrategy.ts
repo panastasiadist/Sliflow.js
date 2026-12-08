@@ -40,7 +40,7 @@ export default class SimpleProjectionStrategy extends StrategyBase implements Pr
      * Translates a slide index that may be out of bounds into the index of an existing slide, by clamping it to the
      * first or last slide.
      *
-     * @since 0.3.0
+     * @since 0.2.1
      * @param slideIndex - The slide index to translate.
      * @returns The index of an existing slide.
      */

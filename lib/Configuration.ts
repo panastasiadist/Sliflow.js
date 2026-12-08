@@ -3,7 +3,7 @@ import ConfigurationInterface from './Interfaces/ConfigurationInterface';
 /**
  * The prefix of the slider element's attributes that hold configuration values.
  *
- * @since 0.3.0
+ * @since 0.2.1
  */
 const ATTRIBUTE_PREFIX = 'data-sliflow-';
 
