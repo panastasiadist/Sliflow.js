@@ -85,5 +85,5 @@
 }
 
 .sliflow-utility-transition-ease-in-out:not(.sliflow-swiping) .sliflow-projector {
-    transition-timing-function: linear;
+    transition-timing-function: ease-in-out;
 }

@@ -14,6 +14,7 @@
 - Changes to the `display` style of a slide or the `direction` style of the slider being misdetected when its `style`
   attribute contains values with semicolons or colons, such as `url()` values.
 - A slider with a single active slide not getting the `sliflow-end` class, along with `sliflow-start`.
+- The `sliflow-utility-transition-ease-in-out` class applying a `linear` timing function instead of `ease-in-out`.
 
 ## 0.1.1 - May 16, 2024
 
