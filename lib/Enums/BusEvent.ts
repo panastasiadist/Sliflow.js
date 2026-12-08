@@ -11,6 +11,18 @@ enum BusEvent {
     CURRENT_SLIDE_SET = 'CURRENT_SLIDE_SET',
     TRANSITIONING_STARTED = 'TRANSITIONING_STARTED',
     TRANSITIONING_FINISHED = 'TRANSITIONING_FINISHED',
+    /**
+     * A swipe gesture has started.
+     *
+     * @since 0.2.1
+     */
+    SWIPING_STARTED = 'SWIPING_STARTED',
+    /**
+     * A swipe gesture has finished.
+     *
+     * @since 0.2.1
+     */
+    SWIPING_FINISHED = 'SWIPING_FINISHED',
 }
 
 export default BusEvent;

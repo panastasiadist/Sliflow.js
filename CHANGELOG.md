@@ -29,6 +29,8 @@
 - Slides not getting their state classes, when the active slides are replaced or reordered without their number or the
   current index changing.
 - Showing or hiding a slide through its `hidden` attribute going unnoticed.
+- Timed transitions switching slides while they are being swiped, or shortly after. The interval now starts over once a
+  swipe ends.
 
 ## 0.1.1 - May 16, 2024
 

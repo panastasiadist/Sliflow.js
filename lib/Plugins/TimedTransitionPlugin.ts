@@ -34,7 +34,7 @@ export default class TimedTransitionPlugin extends PluginBase {
             }
         });
 
-        setInterval(() => {
+        const onIntervalElapsed = () => {
             if (pauseOnHover && element.matches(':hover')) {
                 return;
             }
@@ -49,6 +49,19 @@ export default class TimedTransitionPlugin extends PluginBase {
 
             isTimedSwitchPending = true;
             this.projector.switch('+1');
-        }, interval * 1000);
+        };
+
+        let timer = setInterval(onIntervalElapsed, interval * 1000);
+
+        // Never move the slides from under a swipe in progress.
+        this.bus.subscribe(BusEvent.SWIPING_STARTED, () => clearInterval(timer));
+
+        // Start over once the swipe has finished, so that a whole interval passes before the next timed transition.
+        // That also grants display time to any slide the swipe has switched to, hence forget the last timed switch.
+        this.bus.subscribe(BusEvent.SWIPING_FINISHED, () => {
+            isTimedSwitchPending = false;
+            lastSetSlideIndex = null;
+            timer = setInterval(onIntervalElapsed, interval * 1000);
+        });
     }
 }

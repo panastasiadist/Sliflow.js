@@ -23,6 +23,10 @@ The slider represented by the example above would automatically switch to the ne
 For any other configuration attribute shown in this section to take effect, this attribute must be present.
 :::
 
+## Swiping
+
+No timed transition occurs while the user is swiping the slider. Once the swipe ends, the interval starts over.
+
 ## Pause on Hover
 
 You can configure a Sliflow instance to temporarily pause the automatic transition process while users hover their mouse

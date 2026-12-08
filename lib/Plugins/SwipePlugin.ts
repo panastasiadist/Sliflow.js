@@ -1,3 +1,4 @@
+import BusEvent from '../Enums/BusEvent';
 import HtmlClass from '../Enums/HtmlClass';
 import PluginBase from '../Base/PluginBase';
 
@@ -163,6 +164,7 @@ export default class SwipePlugin extends PluginBase {
         this.lastPosition = null;
         this.sliderElement.classList.remove(HtmlClass.SWIPING);
         this.projector.finishTransition();
+        this.bus.notify(BusEvent.SWIPING_FINISHED);
     }
 
     /**
@@ -214,6 +216,7 @@ export default class SwipePlugin extends PluginBase {
 
         if (!isGestureInProgress) {
             this.projector.startTransition();
+            this.bus.notify(BusEvent.SWIPING_STARTED);
         }
     }
 }

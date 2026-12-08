@@ -3,6 +3,7 @@ import SwipePlugin from '../../lib/Plugins/SwipePlugin';
 import { createPluginMockBundle, PluginMockBundle } from '../__mocks__/createPluginMockBundle';
 import setupRuntimeMock from '../__mocks__/setupRuntimeMock';
 import HtmlClass from '../../lib/Enums/HtmlClass';
+import BusEvent from '../../lib/Enums/BusEvent';
 
 describe('SwipePlugin', () => {
     let plugin: SwipePlugin;
@@ -341,6 +342,29 @@ describe('SwipePlugin', () => {
             expect(mockBundle.projector.finishTransition).toHaveBeenCalledTimes(1);
         });
 
+        function getNotifications() {
+            return (mockBundle.bus.notify as jest.Mock).mock.calls.map((call) => call[0]);
+        }
+
+        it('notifies the start and end of a swipe once, even if it restarts or ends more than once', () => {
+            // Execute & Verify
+            dispatch(GestureEvent.TouchStart, 0);
+            dispatch(GestureEvent.TouchStart, 50);
+            expect(getNotifications()).toEqual([BusEvent.SWIPING_STARTED]);
+
+            dispatch(GestureEvent.MouseUp);
+            dispatch(GestureEvent.MouseLeave);
+            expect(getNotifications()).toEqual([BusEvent.SWIPING_STARTED, BusEvent.SWIPING_FINISHED]);
+        });
+
+        it('does not notify the end of a swipe that has not started', () => {
+            // Execute
+            dispatch(GestureEvent.MouseLeave);
+
+            // Verify
+            expect(getNotifications()).toEqual([]);
+        });
+
         it('does not start another transition when a gesture restarts while in progress', () => {
             // Execute
             dispatch(GestureEvent.TouchStart, 0);
@@ -380,6 +404,7 @@ describe('SwipePlugin', () => {
             expect((mockBundle.projector.finishTransition as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
                 (mockBundle.projector.switch as jest.Mock).mock.invocationCallOrder[0],
             );
+            expect(mockBundle.bus.notify).toHaveBeenLastCalledWith(BusEvent.SWIPING_FINISHED);
         });
     });
 

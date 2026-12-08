@@ -10,7 +10,7 @@ describe('TimedTransitionPlugin', () => {
     let currentSlideIndex = 0;
     let mockSliderElement: HTMLElement;
     let mockBundle: PluginMockBundle;
-    let currentSlideSetListeners: BusListenerFunction[] = [];
+    let eventToListeners: Partial<Record<BusEvent, BusListenerFunction[]>> = {};
     // Like the Projector, which performs slide switches over subsequent browser repaints.
     const switchDelay = 50;
 
@@ -20,10 +20,14 @@ describe('TimedTransitionPlugin', () => {
         ).mockImplementation((key, defaultValue) => (key in values ? values[key] : defaultValue));
     }
 
+    function notify(event: BusEvent) {
+        eventToListeners[event]?.forEach((listener) => listener(event));
+    }
+
     // Sets the current slide, as the Projector does once it performs a slide switch.
     function setCurrentSlide(slideIndex: number) {
         currentSlideIndex = slideIndex;
-        currentSlideSetListeners.forEach((listener) => listener(BusEvent.CURRENT_SLIDE_SET));
+        notify(BusEvent.CURRENT_SLIDE_SET);
     }
 
     beforeAll(() => {
@@ -46,9 +50,7 @@ describe('TimedTransitionPlugin', () => {
         (
             mockBundle.bus.subscribe as jest.MockedFunction<(event: BusEvent, listener: BusListenerFunction) => void>
         ).mockImplementation((event, listener) => {
-            if (event === BusEvent.CURRENT_SLIDE_SET) {
-                currentSlideSetListeners.push(listener);
-            }
+            eventToListeners[event] = [...(eventToListeners[event] ?? []), listener];
         });
         (mockBundle.projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockImplementation(
             () => currentSlideIndex,
@@ -69,7 +71,7 @@ describe('TimedTransitionPlugin', () => {
         jest.clearAllMocks();
         jest.clearAllTimers();
         currentSlideIndex = 0;
-        currentSlideSetListeners = [];
+        eventToListeners = {};
     });
 
     describe('when initialized with a non positive or non set timedTransitionInterval configuration value', () => {
@@ -127,6 +129,52 @@ describe('TimedTransitionPlugin', () => {
 
                 // Verify
                 expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
+            });
+        });
+
+        describe('when swiping', () => {
+            beforeEach(() => {
+                // Setup
+                mockConfig({ timedTransitionInterval: 1 });
+                plugin.init();
+            });
+
+            it('should not switch slide until the swipe has finished', () => {
+                // Execute
+                notify(BusEvent.SWIPING_STARTED);
+                jest.advanceTimersByTime(3000);
+
+                // Verify
+                expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+            });
+
+            it('should let a whole interval pass after the swipe has finished', () => {
+                // Setup
+                jest.advanceTimersByTime(900);
+                notify(BusEvent.SWIPING_STARTED);
+                jest.advanceTimersByTime(500);
+
+                // Execute & Verify
+                notify(BusEvent.SWIPING_FINISHED);
+                jest.advanceTimersByTime(999);
+                expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+
+                jest.advanceTimersByTime(1);
+                expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            });
+
+            it('should switch one interval after a swipe that has switched slide', () => {
+                // Setup
+                jest.advanceTimersByTime(1000 + switchDelay); // A timed switch has already occurred.
+                notify(BusEvent.SWIPING_STARTED);
+                notify(BusEvent.SWIPING_FINISHED);
+                setCurrentSlide(5); // The switch that the swipe has led to.
+
+                // Execute
+                jest.advanceTimersByTime(1000);
+
+                // Verify
+                expect(mockBundle.projector.switch).toHaveBeenCalledTimes(2);
             });
         });
 
