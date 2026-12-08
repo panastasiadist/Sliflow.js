@@ -640,6 +640,23 @@ describe('SwipePlugin', () => {
             expect(mockBundle.projector.switch).not.toHaveBeenCalled();
         });
 
+        it.each([['10px'], ['abc'], ['Infinity'], ['']])(
+            'drags freely, as without a threshold, when the threshold is "%s"',
+            (swipeTransitionThreshold: string) => {
+                // Setup
+                init({ swipeTransitionThreshold });
+
+                // Execute
+                dispatch('touchstart', 100);
+                dispatch('touchmove', 20);
+                dispatch('touchend');
+
+                // Verify
+                expect(mockBundle.projector.project).toHaveBeenCalledWith(-80, true);
+                expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+            },
+        );
+
         it('does not switch after a press without any movement', () => {
             // Setup
             init({ swipeTransitionThreshold: '50' });

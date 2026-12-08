@@ -71,11 +71,12 @@ export default class SwipePlugin extends PluginBase {
     private swipeDistanceMultiplier: number;
 
     /**
-     * The threshold value in pixels, which determines when automatic sliding should be triggered on swiping.
+     * The threshold value in pixels, which determines when automatic sliding should be triggered on swiping, or null
+     * if no threshold applies.
      *
      * @since 0.1.0
      */
-    private swipeTransitionThreshold: number;
+    private swipeTransitionThreshold: number | null = null;
 
     init(): void {
         const isHorizontal = this.projector.getRuntime().getIsHorizontal();
@@ -86,7 +87,12 @@ export default class SwipePlugin extends PluginBase {
         }
 
         this.sliderElement = this.runtime.getSliderElement();
-        this.swipeTransitionThreshold = this.configuration.getValue('swipeTransitionThreshold', 0);
+
+        // A threshold that isn't a finite number (e.g. "10px") is ignored, as no gesture could ever reach it. Note that
+        // a threshold of 0 is a valid one, which any movement reaches.
+        const threshold = this.configuration.getValue<number | string>('swipeTransitionThreshold', '');
+        this.swipeTransitionThreshold =
+            threshold !== '' && Number.isFinite(Number(threshold)) ? Number(threshold) : null;
 
         // A multiplier that isn't a finite number (e.g. "2x") is ignored, as it would make the offsets of the slides
         // invalid.
@@ -206,7 +212,7 @@ export default class SwipePlugin extends PluginBase {
             this.isClickSuppressed = true;
         }
 
-        if (this.swipeTransitionThreshold && Math.abs(distance) > this.swipeTransitionThreshold) {
+        if (this.swipeTransitionThreshold !== null && Math.abs(distance) > this.swipeTransitionThreshold) {
             this.onSwipeEnd();
             const isNextSlide = distance * this.rtlCoefficient < 0;
             this.projector.switch(isNextSlide ? '+1' : '-1');
@@ -234,7 +240,7 @@ export default class SwipePlugin extends PluginBase {
 
         // With a threshold, swiping is a means of switching slides, so a gesture falling short of it is undone, rather
         // than leaving the slides wherever they have been dragged to.
-        if (this.swipeTransitionThreshold && this.hasMovedSlides) {
+        if (this.swipeTransitionThreshold !== null && this.hasMovedSlides) {
             this.projector.switch('+0');
         }
     }
