@@ -35,7 +35,6 @@ export default class SimpleProjectionStrategy extends StrategyBase implements Pr
 
         projector.project(finalSlideIndex * projector.getSlideLength() * coefficient, false);
         projector.setCurrentSlide(finalSlideIndex);
-        projector.setCurrentSlideIndex(finalSlideIndex);
     }
 
     /**

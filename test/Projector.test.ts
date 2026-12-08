@@ -54,7 +54,6 @@ describe('Projector', () => {
             resolveSlideIndex: jest.fn((activeSlideIndex: number) => activeSlideIndex),
             switch: jest.fn((targetIndex: number) => {
                 projector.setCurrentSlide(targetIndex);
-                projector.setCurrentSlideIndex(targetIndex);
             }),
         };
     });
@@ -210,15 +209,53 @@ describe('Projector', () => {
             expect(projector.getSlides(false).length).toBe(4);
         });
 
-        it('should set active slide indices', () => {
+        it('should set the current slide index', () => {
             // For every slide index
             [...Array(projector.getSlides().length).keys()].forEach((index) => {
                 // Execute
-                projector.setCurrentSlideIndex(index);
+                projector.setCurrentSlide(index);
 
                 // Verify
                 expect(projector.getCurrentSlideIndex()).toBe(index);
             });
+        });
+
+        it.each([
+            [3, 0],
+            [5, 2],
+            [-1, 2],
+        ])(
+            'should keep the out-of-bound slide index %s as is, setting the active slide %s as the current one',
+            (slideIndex: number, expectedActiveSlideIndex: number) => {
+                // Setup
+                const slides = projector.getSlides();
+
+                // Execute
+                projector.setCurrentSlide(slideIndex);
+
+                // Verify
+                expect(projector.getCurrentSlideIndex()).toBe(slideIndex);
+
+                slides.forEach((slide, index) => {
+                    expect(slide.setCurrentPosition).toHaveBeenCalledWith(index - expectedActiveSlideIndex);
+                });
+            },
+        );
+
+        it('should set the current slide index before notifying that the current slide has been set', () => {
+            // Setup
+            let slideIndexWhenNotified: number | null = null;
+
+            (bus.notify as jest.Mock).mockImplementationOnce(() => {
+                slideIndexWhenNotified = projector.getCurrentSlideIndex();
+            });
+
+            // Execute
+            projector.setCurrentSlide(2);
+
+            // Verify
+            expect(bus.notify).toHaveBeenCalledWith(BusEvent.CURRENT_SLIDE_SET);
+            expect(slideIndexWhenNotified).toBe(2);
         });
 
         it('should set current slide and the relative positions of the other slides', () => {
@@ -433,7 +470,7 @@ describe('Projector', () => {
                 // Setup
                 setupRuntimeOperation(isRTL, isHorizontal);
                 projector.setDimensions();
-                projector.setCurrentSlideIndex(2);
+                projector.setCurrentSlide(2);
                 jest.clearAllMocks();
 
                 // Execute

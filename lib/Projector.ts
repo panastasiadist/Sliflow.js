@@ -172,18 +172,16 @@ export default class Projector implements ProjectorInterface {
     }
 
     setCurrentSlide(slideIndex: number): void {
-        const targetSlideIndex = modulo(slideIndex, this.getSlides().length);
         const activeSlides = this.getSlides();
+        const activeSlideIndex = modulo(slideIndex, activeSlides.length);
 
-        [...new Array(activeSlides.length).keys()].forEach((index) => {
-            activeSlides[index].setCurrentPosition(index - targetSlideIndex);
+        this.currentSlideIndex = slideIndex;
+
+        activeSlides.forEach((slide, index) => {
+            slide.setCurrentPosition(index - activeSlideIndex);
         });
 
         this.bus.notify(BusEvent.CURRENT_SLIDE_SET);
-    }
-
-    setCurrentSlideIndex(slideIndex: number): void {
-        this.currentSlideIndex = slideIndex;
     }
 
     setDimensions(): void {

@@ -186,7 +186,6 @@ export default abstract class ProjectionStrategyTest {
             expect(bundle.projector.getSlideLength).toHaveBeenCalled();
             expect(bundle.projector.project).toHaveBeenCalledWith(expectedOffset, false);
             expect(bundle.projector.setCurrentSlide).toHaveBeenCalledWith(expectedSlideIndex);
-            expect(bundle.projector.setCurrentSlideIndex).toHaveBeenCalledWith(expectedSlideIndex);
         });
     }
 

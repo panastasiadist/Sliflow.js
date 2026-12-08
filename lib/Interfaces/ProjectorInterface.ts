@@ -113,14 +113,6 @@ export default interface ProjectorInterface {
     setCurrentSlide(slideIndex: number): void;
 
     /**
-     * Sets the index of the current slide.
-     *
-     * @since 0.1.0
-     * @param slideIndex - The index of the slide to be set as the current one.
-     */
-    setCurrentSlideIndex(slideIndex: number): void;
-
-    /**
      * Directs the Projector to perform any operations and bookkeeping related to layout or dimensions. Should be called
      * when there are changes in layout.
      *

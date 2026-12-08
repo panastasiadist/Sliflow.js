@@ -113,10 +113,9 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
             projector.project(slideIndex * projector.getSlideLength() * coefficient, false);
         }
 
-        // Always invoke the projector to set the slideIndex in order for it to perform any necessary updates.
+        // Always invoke the projector to set the current slide in order for it to perform any necessary updates.
         // These updates become crucial when the active slides have altered since the last invocation of this function.
         projector.setCurrentSlide(slideIndex);
-        projector.setCurrentSlideIndex(slideIndex);
     }
 
     /**
