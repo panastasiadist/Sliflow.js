@@ -97,7 +97,8 @@ export default interface ProjectorInterface {
     /**
      * Synchronously re-projects the current slide using the current slide length, keeping it aligned with the viewing
      * area. Should be called after the slide length has changed (see setDimensions()). Unlike switch(), it does not
-     * perform a slide transition and does not wait for the next browser repaint.
+     * perform a slide transition and does not wait for the next browser repaint. Any CSS transition of the projector
+     * element is disabled while re-projecting, so that the change isn't animated.
      *
      * @since 0.2.1
      */

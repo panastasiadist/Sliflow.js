@@ -159,8 +159,29 @@ export default class Projector implements ProjectorInterface {
 
     realign(): void {
         const coefficient = this.getRuntime().getDirectionCoefficient();
+        const { style } = this.projectorElement;
+        const transition = style.getPropertyValue('transition');
+        const transitionPriority = style.getPropertyPriority('transition');
+
+        // Realigning isn't a slide transition, hence it must not be animated by any CSS transition of the projector
+        // element (e.g. one set by a transition utility class), which would otherwise slide the current slide back into
+        // place from its misaligned position. The inline declaration with the "important" priority prevails over any
+        // other declaration.
+        style.setProperty('transition', 'none', 'important');
 
         this.project(this.currentSlideIndex * this.slideLength * coefficient, false);
+
+        // Have the browser compute the projector element's style, so that the new transform is applied while
+        // transitions are disabled. Otherwise, the style change would only be evaluated after the original transition
+        // is restored, and would be animated after all.
+        window.getComputedStyle(this.projectorElement).getPropertyValue('transform');
+
+        // Restore the inline transition the projector element had before, if any.
+        if (transition) {
+            style.setProperty('transition', transition, transitionPriority);
+        } else {
+            style.removeProperty('transition');
+        }
     }
 
     setCurrentSlide(slideIndex: number): void {

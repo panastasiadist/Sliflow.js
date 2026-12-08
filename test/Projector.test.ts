@@ -452,6 +452,77 @@ describe('Projector', () => {
             },
         );
 
+        it('should disable any transition of the projector element while realigning', () => {
+            // Setup
+            const { style } = projector.getProjectorElement();
+            let transitionWhileProjecting: [string, string] | null = null;
+
+            style.setProperty('transition', 'transform 1s linear');
+
+            (mockProjectionStrategy.project as jest.Mock).mockImplementationOnce(() => {
+                transitionWhileProjecting = [
+                    style.getPropertyValue('transition'),
+                    style.getPropertyPriority('transition'),
+                ];
+            });
+
+            // Execute
+            projector.realign();
+
+            // Verify
+            expect(transitionWhileProjecting).toEqual(['none', 'important']);
+        });
+
+        it('should compute the style of the projector element after projecting, with transitions disabled', () => {
+            // Setup
+            const element = projector.getProjectorElement();
+            const getComputedStyleSpy = jest.spyOn(window, 'getComputedStyle');
+            let transitionWhenComputed: string | null = null;
+
+            getComputedStyleSpy.mockImplementationOnce((computedElement) => {
+                expect(computedElement).toBe(element);
+                expect(mockProjectionStrategy.project).toHaveBeenCalledTimes(1);
+                transitionWhenComputed = element.style.getPropertyValue('transition');
+
+                return { getPropertyValue: () => '' } as unknown as CSSStyleDeclaration;
+            });
+
+            try {
+                // Execute
+                projector.realign();
+
+                // Verify
+                expect(getComputedStyleSpy).toHaveBeenCalledTimes(1);
+                expect(transitionWhenComputed).toBe('none');
+            } finally {
+                // Reset
+                getComputedStyleSpy.mockRestore();
+            }
+        });
+
+        it.each([
+            ['no inline transition', '', ''],
+            ['an inline transition', 'transform 1s linear', ''],
+            ['an important inline transition', 'transform 1s linear', 'important'],
+        ])(
+            'should restore the inline transition of the projector element after realigning, given %s',
+            (_description: string, transition: string, priority: string) => {
+                // Setup
+                const { style } = projector.getProjectorElement();
+
+                if (transition) {
+                    style.setProperty('transition', transition, priority);
+                }
+
+                // Execute
+                projector.realign();
+
+                // Verify
+                expect(style.getPropertyValue('transition')).toBe(transition);
+                expect(style.getPropertyPriority('transition')).toBe(priority);
+            },
+        );
+
         it.each([
             [-100, 100, 0],
             [0, 100, 100],
