@@ -742,4 +742,42 @@ describe('SwipePlugin', () => {
             },
         );
     });
+
+    describe('destruction', () => {
+        it('should end any swipe in progress and ignore any further gesture once destroyed', () => {
+            // Setup
+            setupRuntime(false, true);
+            mockConfig({ swipe: 'true' });
+            projectorElement.style.touchAction = 'none';
+            plugin.init();
+            projectorElement.dispatchEvent(new MouseEvent('mousedown', { clientX: 100 }));
+
+            // Execute
+            plugin.destroy();
+            jest.clearAllMocks();
+
+            ['mousedown', 'mousemove', 'mouseup'].forEach((type) =>
+                projectorElement.dispatchEvent(new MouseEvent(type, { clientX: 0 })),
+            );
+
+            const dragStart = new Event('dragstart', { cancelable: true });
+            projectorElement.dispatchEvent(dragStart);
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+            expect(projectorElement.style.touchAction).toBe('none');
+            expect(mockBundle.projector.startTransition).not.toHaveBeenCalled();
+            expect(mockBundle.projector.project).not.toHaveBeenCalled();
+            expect(dragStart.defaultPrevented).toBe(false);
+        });
+
+        it('should not fail when destroyed with swiping disabled', () => {
+            // Setup
+            mockConfig({});
+            plugin.init();
+
+            // Execute & Verify
+            expect(() => plugin.destroy()).not.toThrow();
+        });
+    });
 });

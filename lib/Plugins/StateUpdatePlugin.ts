@@ -65,6 +65,11 @@ export default class StateUpdatePlugin extends PluginBase {
             [BusEvent.CURRENT_SLIDE_SET, () => this.handleCurrentSlideSetEvent()],
         ];
 
+        this.addCleanup(() => {
+            element.classList.remove(HtmlClass.READY, HtmlClass.START, HtmlClass.END, HtmlClass.TRANSITIONING);
+            this.removeStateClasses(this.getIndicators());
+        });
+
         listeners.forEach((item) => {
             this.bus.subscribe(item[0], () => {
                 this.performStateUpdate(item[1]);
@@ -124,19 +129,7 @@ export default class StateUpdatePlugin extends PluginBase {
         const lastIndex = slides.length - 1;
 
         // Reset the state classes of all slides and indicators, active and inactive, as they are re-set below.
-        [
-            ...this.projector.getSlides(false).map((slide) => slide.getElement()),
-            ...indicators.map((indicator) => indicator.element),
-        ].forEach((element) => {
-            Array.from(element.classList)
-                .filter(
-                    (className) =>
-                        className.startsWith(HtmlClass.CURRENT) ||
-                        className === HtmlClass.FIRST ||
-                        className === HtmlClass.LAST,
-                )
-                .forEach((className) => element.classList.remove(className));
-        });
+        this.removeStateClasses(indicators);
 
         // Mark the active slides and indicators with classes reflecting their relation to the current slide.
         [
@@ -163,5 +156,27 @@ export default class StateUpdatePlugin extends PluginBase {
         this.bus.notify(BusEvent.STATE_UPDATE_STARTED);
         fn();
         this.bus.notify(BusEvent.STATE_UPDATE_FINISHED);
+    }
+
+    /**
+     * Removes the state classes of all slides, active and inactive, and of the given indicators.
+     *
+     * @since 0.2.1
+     * @param indicators - The indicators whose classes to remove.
+     */
+    private removeStateClasses(indicators: Indicator[]): void {
+        [
+            ...this.projector.getSlides(false).map((slide) => slide.getElement()),
+            ...indicators.map((indicator) => indicator.element),
+        ].forEach((element) => {
+            Array.from(element.classList)
+                .filter(
+                    (className) =>
+                        className.startsWith(HtmlClass.CURRENT) ||
+                        className === HtmlClass.FIRST ||
+                        className === HtmlClass.LAST,
+                )
+                .forEach((className) => element.classList.remove(className));
+        });
     }
 }

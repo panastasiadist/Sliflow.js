@@ -560,4 +560,22 @@ describe('SlideRefreshPlugin', () => {
             expect(mockBundle.projector.switch).not.toHaveBeenCalled();
         });
     });
+
+    describe('destruction', () => {
+        it('should not refresh due to any further change once destroyed', () => {
+            // Setup
+            const slideElement = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement);
+            initPlugin();
+
+            // Execute
+            plugin.destroy();
+            fireSlideAttributeMutation(slideElement);
+            fireResizeObserverCallbacks(document.documentElement, 500, 500);
+            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement], [])]);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
+        });
+    });
 });

@@ -242,4 +242,19 @@ describe('DirectionRefreshPlugin', () => {
             element.removeAttribute('dir');
         },
     );
+
+    it('should not respond to direction changes once destroyed', () => {
+        // Setup
+        setupDirectionChange('ltr', 'rtl');
+
+        // Execute
+        plugin.destroy();
+
+        fireMutationObserverCallbacks(sliderElement, [
+            createMutationRecord('attributes', sliderElement, 'style', null, null, 'direction: ltr'),
+        ]);
+
+        // Verify
+        expectNoDirectionChange();
+    });
 });

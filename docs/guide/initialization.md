@@ -66,3 +66,23 @@ ignored.
 
 Because the layout of the slider depends on them, the **`orientationMode`** and **`replayStrategy`** options are also
 set as the corresponding attributes of the slider element, replacing any existing values.
+
+## Destroying a Slider
+
+**`Sliflow.createSlider()`** returns the slider it creates. Call its **`destroy()`** method when you no longer need it,
+for instance before a single-page application removes its HTML block:
+
+```javascript
+const slider = Sliflow.createSlider(element);
+
+// Later on...
+slider.destroy();
+```
+
+Destroying a slider stops its timed transitions, observers and event listeners, and removes the classes and inline
+styles it has added, so that a new slider can be created for the same element.
+
+:::info
+The Sliflow stylesheet hides the slides of a slider that is not ready, so they are no longer visible after the slider is
+destroyed.
+:::

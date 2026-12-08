@@ -12,6 +12,7 @@ export default class ResizeRefreshPlugin extends PluginBase {
         // changes whenever the slider's size does, but also when elements laid out next to it change in size.
         const observer = new ResizeObserver(() => this.onResizeEvent());
         observer.observe(this.projector.getProjectorElement());
+        this.addCleanup(() => observer.disconnect());
     }
 
     /**

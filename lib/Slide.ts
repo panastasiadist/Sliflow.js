@@ -76,6 +76,18 @@ export default class Slide {
     }
 
     /**
+     * Removes the styles that have been set on the slide's HTML element.
+     *
+     * @since 0.2.1
+     */
+    reset(): void {
+        this.element.style.width = '';
+        this.element.style.height = '';
+        this.element.style.transform = '';
+        this.offset = 0;
+    }
+
+    /**
      * Sets the slide's position relative to the slide that's currently being displayed.
      * A position of 0 means the slide is the one currently being displayed.
      *

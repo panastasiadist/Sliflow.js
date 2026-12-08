@@ -263,4 +263,36 @@ describe('Slider', () => {
             expect(getSliflowAttributes()).toEqual({});
         });
     });
+
+    describe('destruction', () => {
+        const plugins = [SwipePlugin, NavigationPlugin, ResizeRefreshPlugin, SlideRefreshPlugin, TimedTransitionPlugin];
+
+        it('should destroy the plugins and the projector once', () => {
+            // Setup
+            const destroyProjector = jest.spyOn(Projector.prototype, 'destroy');
+            const slider = new Slider(sliderElement);
+
+            // Execute
+            slider.destroy();
+            slider.destroy();
+
+            // Verify
+            plugins.forEach((Plugin) => expect(Plugin.prototype.destroy).toHaveBeenCalledTimes(1));
+            expect(destroyProjector).toHaveBeenCalledTimes(1);
+            expect(sliderElement.classList).not.toContain(HtmlClass.READY);
+        });
+
+        it('should restore the layout attributes that the configuration object has replaced or added', () => {
+            // Setup
+            sliderElement.setAttribute('data-sliflow-orientation-mode', 'vertical');
+            const slider = new Slider(sliderElement, { orientationMode: 'horizontal', replayStrategy: 'loop' });
+
+            // Execute
+            slider.destroy();
+
+            // Verify
+            expect(sliderElement.getAttribute('data-sliflow-orientation-mode')).toBe('vertical');
+            expect(sliderElement.hasAttribute('data-sliflow-replay-strategy')).toBe(false);
+        });
+    });
 });

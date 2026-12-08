@@ -59,6 +59,13 @@ export default class SlideRefreshPlugin extends PluginBase {
         // Observe the stage element for any additions or removals of slides.
         const observer2 = new MutationObserver((records) => this.handleStageMutations(records));
         observer2.observe(this.projector.getStageElement() as Node, { childList: true });
+
+        this.addCleanup(() => {
+            observer1.disconnect();
+            observer2.disconnect();
+            this.elementToMutationObserver.forEach((observer) => observer.disconnect());
+            this.elementToMutationObserver.clear();
+        });
     }
 
     /**

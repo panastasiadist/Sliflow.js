@@ -266,4 +266,19 @@ describe('TimedTransitionPlugin', () => {
             });
         });
     });
+
+    it('should not switch slide once destroyed, even after a swipe has restarted its timer', () => {
+        // Setup
+        mockConfig({ timedTransitionInterval: 1 });
+        plugin.init();
+        notify(BusEvent.SWIPING_STARTED);
+        notify(BusEvent.SWIPING_FINISHED);
+
+        // Execute
+        plugin.destroy();
+        jest.advanceTimersByTime(3000);
+
+        // Verify
+        expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+    });
 });

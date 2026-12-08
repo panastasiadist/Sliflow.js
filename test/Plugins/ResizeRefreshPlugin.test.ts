@@ -126,4 +126,34 @@ describe('ResizeRefreshPlugin', () => {
         // Verify
         expectRealigned(1);
     });
+
+    it('should not respond to resizing once destroyed', () => {
+        // Setup
+        mockBundle = createPluginMockBundle();
+        projectorElement = document.createElement('div');
+
+        document.body.appendChild(projectorElement);
+
+        resize(SLIDE_LENGTH, 100);
+
+        (mockBundle.projector.getProjectorElement as jest.Mock).mockReturnValue(projectorElement);
+        (mockBundle.projector.getSlideLength as jest.Mock).mockReturnValue(SLIDE_LENGTH);
+
+        const plugin = new ResizeRefreshPlugin(
+            mockBundle.runtime,
+            mockBundle.configuration,
+            mockBundle.projector,
+            mockBundle.bus,
+        );
+
+        plugin.init();
+
+        // Execute
+        plugin.destroy();
+        resize(SLIDE_LENGTH + 100, 100);
+        fireResizeObserverCallbacks(projectorElement, SLIDE_LENGTH + 100, 100);
+
+        // Verify
+        expectRealigned(0);
+    });
 });

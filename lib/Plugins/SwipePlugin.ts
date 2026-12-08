@@ -94,50 +94,59 @@ export default class SwipePlugin extends PluginBase {
         this.swipeDistanceMultiplier = Number.isFinite(multiplier) ? multiplier : 1;
 
         const element = this.projector.getProjectorElement();
+        const { touchAction } = element.style;
+
+        this.addCleanup(() => {
+            // Forget any gesture in progress, as its end will no longer be received.
+            this.startPosition = null;
+            this.lastPosition = null;
+            this.sliderElement.classList.remove(HtmlClass.SWIPING);
+            element.style.touchAction = touchAction || '';
+        });
 
         // Have the browser leave touch gestures along the swipe axis to the slider, while still handling the ones along
         // the other axis (e.g. scrolling the page) and zooming.
         element.style.touchAction = isHorizontal ? 'pan-y pinch-zoom' : 'pan-x pinch-zoom';
 
-        element.addEventListener(
+        this.registerEventHandler(
             'touchstart',
             (e: TouchEvent) => this.onSwipeStart(isHorizontal ? e.touches[0].clientX : e.touches[0].clientY),
             { passive: true },
         );
 
-        element.addEventListener(
+        this.registerEventHandler(
             'touchmove',
             (e: TouchEvent) => this.onSwipeProgress(isHorizontal ? e.touches[0].clientX : e.touches[0].clientY),
             { passive: true },
         );
 
-        element.addEventListener('touchend', () => this.onSwipeRelease());
+        this.registerEventHandler('touchend', () => this.onSwipeRelease());
 
         // The browser cancels a touch gesture that it takes over (e.g. in order to scroll), in which case no touchend
         // event follows.
-        element.addEventListener('touchcancel', () => this.onSwipeRelease());
+        this.registerEventHandler('touchcancel', () => this.onSwipeRelease());
 
-        element.addEventListener('mousedown', (e: MouseEvent) => {
+        this.registerEventHandler('mousedown', (e: MouseEvent) => {
             // Only the primary button swipes. Others open menus and the like, which may swallow the mouseup event.
             if (e.button === 0) {
                 this.onSwipeStart(isHorizontal ? e.clientX : e.clientY);
             }
         });
 
-        element.addEventListener('mousemove', (e: MouseEvent) =>
+        this.registerEventHandler('mousemove', (e: MouseEvent) =>
             this.onSwipeProgress(isHorizontal ? e.clientX : e.clientY),
         );
 
-        element.addEventListener('mouseleave', () => this.onSwipeRelease());
+        this.registerEventHandler('mouseleave', () => this.onSwipeRelease());
 
-        element.addEventListener('mouseup', () => this.onSwipeRelease());
+        this.registerEventHandler('mouseup', () => this.onSwipeRelease());
 
         // Native drag and drop (e.g. of images and links) would take over the mouse, so that no further mouse events,
         // including the one ending the gesture, would be received.
-        element.addEventListener('dragstart', (e: Event) => e.preventDefault());
+        this.registerEventHandler('dragstart', (e: Event) => e.preventDefault());
 
         // Handle clicks during the capture phase, so that a suppressed one never reaches the slides' content.
-        element.addEventListener('click', (e: MouseEvent) => this.onClick(e), true);
+        this.registerEventHandler('click', (e: MouseEvent) => this.onClick(e), true);
     }
 
     /**
@@ -252,5 +261,24 @@ export default class SwipePlugin extends PluginBase {
             this.projector.startTransition();
             this.bus.notify(BusEvent.SWIPING_STARTED);
         }
+    }
+
+    /**
+     * Adds an event handler to the projector element, which is removed once the plugin is destroyed.
+     *
+     * @since 0.2.1
+     * @param type - The type of the event to handle.
+     * @param handler - The function that handles the event.
+     * @param options - The options of the event listener, if any.
+     */
+    private registerEventHandler<E extends Event>(
+        type: string,
+        handler: (event: E) => void,
+        options?: boolean | AddEventListenerOptions,
+    ): void {
+        const element = this.projector.getProjectorElement();
+
+        element.addEventListener(type, handler as EventListener, options);
+        this.addCleanup(() => element.removeEventListener(type, handler as EventListener, options));
     }
 }

@@ -634,4 +634,44 @@ describe('Projector', () => {
     it('should get the runtime', () => {
         expect(projector.getRuntime()).toBe(mockRuntime);
     });
+
+    describe('destruction', () => {
+        it('should remove the styles it has set on the projector element and the slides', () => {
+            // Setup
+            const reset = jest.spyOn(Slide.prototype, 'reset');
+            projector.setOffset(-600);
+
+            // Execute
+            projector.destroy();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('');
+            expect(reset).toHaveBeenCalledTimes(projector.getSlides(false).length);
+        });
+
+        it('should not switch slide any longer, including through a switch already requested', () => {
+            // Setup
+            const frames: FrameRequestCallback[] = [];
+            const requestFrame = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                frames.push(callback);
+                return 0;
+            });
+            projector.switch(1);
+            jest.clearAllMocks();
+
+            // Execute
+            projector.destroy();
+
+            while (frames.length) {
+                frames.shift()?.(0);
+            }
+
+            projector.switch(2);
+            projector.switchInstantly(2);
+
+            // Verify
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+            requestFrame.mockRestore();
+        });
+    });
 });

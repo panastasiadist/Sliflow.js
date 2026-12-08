@@ -25,6 +25,13 @@ export default class Projector implements ProjectorInterface {
     private currentSlideIndex: number = 0;
 
     /**
+     * Indicates whether the projector has been destroyed.
+     *
+     * @since 0.2.1
+     */
+    private isDestroyed: boolean = false;
+
+    /**
      * @since 0.1.0
      */
     private offsetIntervalInPixels: number = 0;
@@ -91,6 +98,12 @@ export default class Projector implements ProjectorInterface {
 
         this.setSlides();
         this.setDimensions();
+    }
+
+    destroy(): void {
+        this.isDestroyed = true;
+        this.projectorElement.style.transform = '';
+        this.slides.forEach((slide) => slide.reset());
     }
 
     finishTransition(): void {
@@ -225,11 +238,20 @@ export default class Projector implements ProjectorInterface {
             return;
         }
 
-        executeUIFunctions([
+        const steps = [
             () => this.startTransition(),
             () => this.projectionStrategy.switch(targetIndex),
             () => this.finishTransition(),
-        ]);
+        ];
+
+        // The steps are performed over subsequent browser repaints, by which time the projector may be destroyed.
+        executeUIFunctions(
+            steps.map((step) => () => {
+                if (!this.isDestroyed) {
+                    step();
+                }
+            }),
+        );
     }
 
     switchInstantly(targetSlide: number | string): void {
@@ -250,6 +272,10 @@ export default class Projector implements ProjectorInterface {
      * @returns The slide index, or null if the target is invalid.
      */
     private resolveTargetIndex(targetSlide: number | string): number | null {
+        if (this.isDestroyed) {
+            return null;
+        }
+
         const matches = targetSlide.toString().match(/^([-+]?)(\d+)$/) as RegExpMatchArray | null;
 
         if (matches === null) {

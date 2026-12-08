@@ -11,6 +11,8 @@ export default class DirectionRefreshPlugin extends PluginBase {
     init(): void {
         const observer = new MutationObserver((records: MutationRecord[]) => this.onDirectionChangeEvent(records));
 
+        this.addCleanup(() => observer.disconnect());
+
         // The text direction of the slider may be determined by the slider element itself or any of its ancestors,
         // either through the dir attribute, an inline style, or a class to which CSS rules apply. Observe all of them.
         let element: HTMLElement | null = this.runtime.getSliderElement();

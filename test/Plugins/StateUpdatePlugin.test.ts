@@ -313,4 +313,33 @@ describe('StateUpdatePlugin', () => {
             expect(getClasses(sliderElement)).toEqual([]);
         });
     });
+
+    it('should remove the state classes, but no others, once destroyed', () => {
+        // Setup
+        const plugin = new StateUpdatePlugin(
+            mockBundle.runtime,
+            mockBundle.configuration,
+            mockBundle.projector,
+            mockBundle.bus,
+        );
+
+        plugin.init();
+
+        const slide = addSlide();
+        slide.getElement().classList.add('custom');
+        sliderElement.classList.add('custom');
+
+        mockBundle.bus.notify(BusEvent.SLIDER_READY);
+        mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+
+        setCurrentSlide(0);
+
+        // Execute
+        plugin.destroy();
+
+        // Verify
+        expect(getClasses(sliderElement)).toEqual(['custom']);
+        expect(getClasses(slide.getElement())).toEqual(['custom']);
+        expect(getClasses(getIndicator(0))).toEqual([]);
+    });
 });

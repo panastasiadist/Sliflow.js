@@ -10,6 +10,13 @@ import ProjectorInterface from '../Interfaces/ProjectorInterface';
  */
 export default abstract class PluginBase {
     /**
+     * The functions that undo what the plugin has set up.
+     *
+     * @since 0.2.1
+     */
+    private cleanups: (() => void)[] = [];
+
+    /**
      * Constructor for this class.
      *
      * @since 0.1.0
@@ -24,6 +31,26 @@ export default abstract class PluginBase {
         protected readonly projector: ProjectorInterface,
         protected readonly bus: BusInterface,
     ) {}
+
+    /**
+     * Undoes everything that the plugin has set up (e.g. event listeners, observers and timers), as registered by
+     * addCleanup().
+     *
+     * @since 0.2.1
+     */
+    destroy(): void {
+        this.cleanups.splice(0).forEach((cleanup) => cleanup());
+    }
+
+    /**
+     * Registers a function that undoes something the plugin has set up, to be called once the plugin is destroyed.
+     *
+     * @since 0.2.1
+     * @param cleanup - The function to call.
+     */
+    protected addCleanup(cleanup: () => void): void {
+        this.cleanups.push(cleanup);
+    }
 
     /**
      * This method should be implemented by subclasses.

@@ -62,6 +62,13 @@ const styledAttributes = new Map<string, string>([
  */
 export default class Slider {
     /**
+     * The functions that undo the setup of the slider.
+     *
+     * @since 0.2.1
+     */
+    private teardownFunctions: (() => void)[] = [];
+
+    /**
      * Constructor for this class.
      *
      * @since 0.1.0
@@ -100,7 +107,16 @@ export default class Slider {
             const value = configuration.getValue<string | null>(key, null);
 
             if (value !== null) {
+                const previousValue = element.getAttribute(attribute);
                 element.setAttribute(attribute, value);
+
+                this.teardownFunctions.push(() => {
+                    if (previousValue === null) {
+                        element.removeAttribute(attribute);
+                    } else {
+                        element.setAttribute(attribute, previousValue);
+                    }
+                });
             }
         });
 
@@ -108,7 +124,18 @@ export default class Slider {
 
         projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
-        plugins.forEach((Plugin) => new Plugin(runtime, configuration, projector, bus).init());
+        const initializedPlugins = plugins.map((Plugin) => {
+            const plugin = new Plugin(runtime, configuration, projector, bus);
+            plugin.init();
+
+            return plugin;
+        });
+
+        // The plugins are destroyed first, as they may still need the projector in order to clean up.
+        this.teardownFunctions.unshift(() => {
+            initializedPlugins.forEach((plugin) => plugin.destroy());
+            projector.destroy();
+        });
 
         // Switch to the slide defined by the initialSlideIndex configuration option, once the plugins are listening and
         // before the slider is shown as ready, so that no other slide is seen first.
@@ -116,5 +143,16 @@ export default class Slider {
 
         // Notify the bus that setup is complete and the slider is ready.
         bus.notify(BusEvent.SLIDER_READY);
+    }
+
+    /**
+     * Destroys the slider, stopping all of its activity and returning its HTML elements to the state they were in
+     * before it was created. Note that the stylesheet hides the slides of a slider that isn't ready. Calling this more
+     * than once has no further effect.
+     *
+     * @since 0.2.1
+     */
+    destroy(): void {
+        this.teardownFunctions.splice(0).forEach((teardown) => teardown());
     }
 }

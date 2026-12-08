@@ -6,6 +6,8 @@
 
 - `Sliflow.createSlider()` accepts an optional configuration object, whose options override the corresponding
   `data-sliflow-*` attributes of the slider element.
+- Sliders can be destroyed through their `destroy()` method, stopping their activity and undoing the changes they have
+  made to their HTML elements.
 
 ### Fixed
 

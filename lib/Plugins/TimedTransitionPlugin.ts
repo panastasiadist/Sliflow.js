@@ -54,6 +54,7 @@ export default class TimedTransitionPlugin extends PluginBase {
         };
 
         let timer = setInterval(onIntervalElapsed, interval * 1000);
+        this.addCleanup(() => clearInterval(timer));
 
         // Never move the slides from under a swipe in progress.
         this.bus.subscribe(BusEvent.SWIPING_STARTED, () => clearInterval(timer));

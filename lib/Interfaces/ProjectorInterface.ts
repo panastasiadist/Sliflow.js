@@ -9,6 +9,14 @@ import ProjectionStrategyInterface from './ProjectionStrategyInterface';
  */
 export default interface ProjectorInterface {
     /**
+     * Removes the styles the Projector has set on its elements. It performs no further slide switches afterward,
+     * including any already requested.
+     *
+     * @since 0.2.1
+     */
+    destroy(): void;
+
+    /**
      * Marks the end of a transition started with startTransition(). TRANSITIONING_FINISHED is notified only once every
      * transition in progress has finished, so that overlapping transitions are reported as a single one. Calls without
      * a transition in progress are ignored.

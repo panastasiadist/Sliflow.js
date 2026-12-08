@@ -111,4 +111,20 @@ describe('Slide', () => {
             expect(slide.getIsActive()).toBe(expectedIsActive);
         },
     );
+
+    it('reset removes the styles set on the element, which can then be offset anew', () => {
+        // Setup
+        element.style.color = 'red';
+        slide.setLength(100, true);
+        slide.setOffset(300, true);
+
+        // Execute
+        slide.reset();
+
+        // Verify
+        expect(element.getAttribute('style')).toBe('color: red;');
+
+        slide.setOffset(300, true);
+        expect(element.style.transform).toBe('translateX(300px)');
+    });
 });

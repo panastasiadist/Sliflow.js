@@ -142,4 +142,19 @@ describe('NavigationPlugin', () => {
             expect(mockBundle.projector.switch).not.toHaveBeenCalled();
         });
     });
+
+    it('should not navigate once destroyed', () => {
+        // Setup
+        const element = document.createElement('div');
+        element.appendChild(nextButton);
+        setupRuntimeMock(mockBundle.runtime, () => element);
+        plugin.init();
+
+        // Execute
+        plugin.destroy();
+        clickButtons([nextButton]);
+
+        // Verify
+        expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+    });
 });
