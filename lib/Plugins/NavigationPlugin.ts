@@ -1,4 +1,3 @@
-import BusEvent from '../Enums/BusEvent';
 import PluginBase from '../Base/PluginBase';
 
 /**
@@ -8,30 +7,31 @@ import PluginBase from '../Base/PluginBase';
  */
 export default class NavigationPlugin extends PluginBase {
     init(): void {
-        this.handleNavigationRequest = this.handleNavigationRequest.bind(this);
-
-        const element = this.runtime.getSliderElement();
-
-        this.refreshHandlers(element);
-
-        this.bus.subscribe(BusEvent.SLIDES_UPDATED, () => {
-            this.refreshHandlers(element);
-        });
+        // Listen to clicks on the slider element, rather than on each control, so that clicks on elements nested within
+        // a control (e.g. an icon) and on controls added at any time are handled as well.
+        this.runtime
+            .getSliderElement()
+            .addEventListener('click', (event: Event) => this.handleNavigationRequest(event));
     }
 
+    /**
+     * Switches to the slide indicated by the navigation control that has been clicked, if any.
+     *
+     * @since 0.1.0
+     * @param event - The click event.
+     */
     private handleNavigationRequest(event: Event): void {
-        const element = event.target as HTMLElement;
-        const targetSlide = element.getAttribute('data-sliflow-navigation-target');
+        const control =
+            event.target instanceof Element ? event.target.closest('[data-sliflow-navigation-target]') : null;
+
+        if (!control) {
+            return;
+        }
+
+        const targetSlide = control.getAttribute('data-sliflow-navigation-target');
 
         if (targetSlide) {
             this.projector.switch(targetSlide);
         }
-    }
-
-    private refreshHandlers(element: HTMLElement): void {
-        element.querySelectorAll('[data-sliflow-navigation-target]').forEach((control) => {
-            control.removeEventListener('click', this.handleNavigationRequest);
-            control.addEventListener('click', this.handleNavigationRequest);
-        });
     }
 }

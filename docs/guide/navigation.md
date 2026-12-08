@@ -19,6 +19,9 @@ slides relative to the current one, by using relative indices, when clicked.
 4. If a user clicks on a navigation control marked with a relative **N** slide index, the slider will transition to the
    slide that is positioned **N** places before or after the current slide, depending on the sign of the relative index.
 
+Navigation controls may contain other elements, such as icons or text, and clicking on any of them counts as clicking on
+the control. Controls can also be added to or removed from the slider's HTML at any time.
+
 ## Examples
 
 ### Absolute Navigation Controls

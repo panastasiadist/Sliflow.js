@@ -11,7 +11,8 @@ describe('NavigationPlugin', () => {
 
     function clickButtons(buttons: HTMLElement[]) {
         buttons.forEach((button) => {
-            button.dispatchEvent(new MouseEvent('click'));
+            // Clicks bubble up through the DOM, like the ones of users.
+            button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
     }
 
@@ -58,6 +59,72 @@ describe('NavigationPlugin', () => {
             expect(mockBundle.projector.switch).toHaveBeenNthCalledWith(2, '+1');
             expect(mockBundle.projector.switch).toHaveBeenNthCalledWith(3, '-1');
             expect(mockBundle.projector.switch).toHaveBeenNthCalledWith(4, '+1');
+        });
+    });
+
+    describe('when clicking within control buttons', () => {
+        let element: HTMLElement;
+
+        beforeEach(() => {
+            // Setup
+            element = document.createElement('div');
+            setupRuntimeMock(mockBundle.runtime, () => element);
+        });
+
+        it('should switch when clicking an element nested within a control button', () => {
+            // Setup
+            const icon = document.createElement('span');
+            nextButton.appendChild(icon);
+            element.appendChild(nextButton);
+
+            // Execute
+            plugin.init();
+            icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Verify
+            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
+        });
+
+        it('should switch when clicking a control button added after initialization', () => {
+            // Setup
+            plugin.init();
+            element.appendChild(nextButton);
+
+            // Execute
+            nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Verify
+            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith('+1');
+        });
+
+        it('should not switch when clicking an element that is not within a control button', () => {
+            // Setup
+            const other = document.createElement('div');
+            element.appendChild(nextButton);
+            element.appendChild(other);
+
+            // Execute
+            plugin.init();
+            other.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Verify
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+        });
+
+        it('should not switch when clicking a control button with an empty navigation target', () => {
+            // Setup
+            nextButton.setAttribute('data-sliflow-navigation-target', '');
+            element.appendChild(nextButton);
+
+            // Execute
+            plugin.init();
+            nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Verify
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
         });
     });
 
