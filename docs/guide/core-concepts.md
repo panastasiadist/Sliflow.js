@@ -35,7 +35,7 @@ shown in the following example:
 
 ```html
 
-<div class="sliflow my-class" data-sliflow-projection-strategy="reset">
+<div class="sliflow my-class" data-sliflow-replay-strategy="rewind">
     <div class="sliflow-projector my-another-class">
         <div class="sliflow-slide my-special-slide-class">
             <!-- This is the content of the first slide -->
