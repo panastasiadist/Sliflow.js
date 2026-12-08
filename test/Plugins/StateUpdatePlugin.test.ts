@@ -237,7 +237,7 @@ describe('StateUpdatePlugin', () => {
             expect(getClasses(sliderElement)).toEqual([HtmlClass.END, HtmlClass.START]);
         });
 
-        it('should not update the classes when neither the current slide nor the slide count have changed', () => {
+        it('should not update the classes when neither the current slide nor the active slides have changed', () => {
             // Setup
             const [firstSlide] = [addSlide(), addSlide()];
             setCurrentSlide(0);
@@ -262,6 +262,43 @@ describe('StateUpdatePlugin', () => {
             // Verify
             expect(getClasses(getIndicator(2))).toEqual([`${HtmlClass.CURRENT}-n2`, HtmlClass.LAST]);
             expect(getClasses(firstSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST]);
+        });
+
+        it.each([
+            [
+                'replaced by as many new ones',
+                () => {
+                    sliderElement.innerHTML = '';
+                    slides = [];
+                    addSlide();
+                    addSlide();
+                },
+            ],
+            ['reordered', () => slides.reverse()],
+            [
+                'swapped for as many hidden ones',
+                () => {
+                    addSlide(false);
+                    slides[0].getElement().style.display = 'none';
+                    slides[0].setIsActive();
+                    slides[2].getElement().style.display = '';
+                    slides[2].setIsActive();
+                },
+            ],
+        ])('should update the classes when the active slides are %s', (_description: string, change: () => unknown) => {
+            // Setup
+            addSlide();
+            addSlide();
+            setCurrentSlide(0);
+
+            // Execute
+            change();
+            setCurrentSlide(0);
+
+            // Verify
+            const [first, last] = slides.filter((slide) => slide.getIsActive());
+            expect(getClasses(first.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST]);
+            expect(getClasses(last.getElement())).toEqual([`${HtmlClass.CURRENT}-n1`, HtmlClass.LAST]);
         });
 
         it('should not update the classes when there is no current slide', () => {

@@ -486,6 +486,8 @@ describe('SlideRefreshPlugin', () => {
             ['style', 'display: none', 'display: block'],
             ['style', null, 'display: block'],
             ['style', 'display: none', null],
+            ['hidden', '', null],
+            ['hidden', null, ''],
         ])(
             "should refresh and switch slide if the '%s' attribute of a slide has changed from '%s' to '%s'",
             (attribute: string, oldValue: string | null, newValue: string | null) => {
@@ -501,7 +503,7 @@ describe('SlideRefreshPlugin', () => {
                 initPlugin();
 
                 // Simulate change of attributes of a slide element, which makes the inactive slide active.
-                if (newValue) {
+                if (newValue !== null) {
                     slideElement.setAttribute(attribute, newValue);
                 } else {
                     slideElement.removeAttribute(attribute);
@@ -522,6 +524,26 @@ describe('SlideRefreshPlugin', () => {
                 expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
             },
         );
+
+        it('should observe the attributes of a slide that can show or hide it', () => {
+            // Setup
+            const slideElement = document.createElement('div');
+            const observe = jest.spyOn(window.MutationObserver.prototype, 'observe');
+            setupSlides(1, true, 0, 'replace', slideElement);
+
+            // Execute
+            projectorSlides = [...currentSlides];
+            plugin.init();
+
+            // Verify
+            expect(observe).toHaveBeenCalledWith(slideElement, {
+                attributes: true,
+                attributeOldValue: true,
+                attributeFilter: ['class', 'hidden', 'style'],
+            });
+
+            observe.mockRestore();
+        });
 
         it('should not switch slide if a slide attribute modification has not changed the active slides', () => {
             // Setup

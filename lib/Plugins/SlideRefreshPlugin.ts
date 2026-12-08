@@ -73,7 +73,11 @@ export default class SlideRefreshPlugin extends PluginBase {
         const classRecord = attributeRecords.find((record) => record.attributeName === 'class');
         const styleRecord = attributeRecords.find((record) => record.attributeName === 'style');
 
+        // Any change of the hidden attribute may show or hide the slide. Refreshing has no further effect if it hasn't.
+        const hasHiddenRecord = attributeRecords.some((record) => record.attributeName === 'hidden');
+
         if (
+            hasHiddenRecord ||
             (classRecord && isClassAttributeChanged(classRecord)) ||
             (styleRecord && isStyleAttributeChanged(styleRecord, ['display']))
         ) {
@@ -183,7 +187,7 @@ export default class SlideRefreshPlugin extends PluginBase {
         observer.observe(element, {
             attributes: true,
             attributeOldValue: true,
-            attributeFilter: ['class', 'style'],
+            attributeFilter: ['class', 'hidden', 'style'],
         });
 
         this.elementToMutationObserver.set(element, observer);

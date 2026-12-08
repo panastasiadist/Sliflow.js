@@ -1,6 +1,7 @@
 import BusEvent from '../Enums/BusEvent';
 import HtmlClass from '../Enums/HtmlClass';
 import PluginBase from '../Base/PluginBase';
+import Slide from '../Slide';
 
 /**
  * Generates a CSS class name based on the position of a slide relative to the current slide.
@@ -48,11 +49,11 @@ export default class StateUpdatePlugin extends PluginBase {
     private lastCurrentSlideIndex = -1;
 
     /**
-     * Holds the count of the active slides.
+     * Holds the active slides, in their order, as of the last update of their classes.
      *
-     * @since 0.1.0
+     * @since 0.2.1
      */
-    private lastSlideCount = 0;
+    private lastSlides: Slide[] = [];
 
     init(): void {
         const element = this.runtime.getSliderElement();
@@ -104,15 +105,20 @@ export default class StateUpdatePlugin extends PluginBase {
         // Consider the following essential cases:
         // - A current slide is set for the initial time (index < 0)
         // - A new current slide is set (based on index)
-        // - An update in slide count
+        // - A change of the active slides or of their order. The slide count alone doesn't reveal all of these, e.g.
+        //   slides replaced by as many new ones.
         // Exit early unless at least one of the mentioned conditions is met.
-        if (index < 0 || (this.lastCurrentSlideIndex === index && this.lastSlideCount === slides.length)) {
+        const areSameSlides =
+            slides.length === this.lastSlides.length &&
+            slides.every((slide, slideIndex) => slide === this.lastSlides[slideIndex]);
+
+        if (index < 0 || (this.lastCurrentSlideIndex === index && areSameSlides)) {
             return;
         }
 
         // Store for later reference.
         this.lastCurrentSlideIndex = index;
-        this.lastSlideCount = slides.length;
+        this.lastSlides = slides;
 
         const indicators = this.getIndicators();
         const lastIndex = slides.length - 1;

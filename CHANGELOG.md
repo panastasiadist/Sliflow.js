@@ -26,6 +26,9 @@
 - Dragging a slide with the mouse activating the link or control under the pointer.
 - The `orientationMode` and `replayStrategy` options of the configuration object not affecting the layout, e.g. a slider
   configured as vertical through it laying out its slides horizontally.
+- Slides not getting their state classes, when the active slides are replaced or reordered without their number or the
+  current index changing.
+- Showing or hiding a slide through its `hidden` attribute going unnoticed.
 
 ## 0.1.1 - May 16, 2024
 
