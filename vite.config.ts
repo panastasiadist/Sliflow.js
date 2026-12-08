@@ -5,7 +5,16 @@ import vue from '@vitejs/plugin-vue';
 import dts from 'vite-plugin-dts';
 
 export default defineConfig({
-    plugins: [vue(), dts()],
+    plugins: [
+        vue(),
+        dts({
+            // The package is an ES module, so consumers using the "node16" or "nodenext" module resolution require
+            // relative imports in the declaration files to have file extensions.
+            beforeWriteFile: (_filePath, content) => ({
+                content: content.replace(/(from\s+['"]\.{1,2}\/[^'"]+)(?=['"])/g, '$1.js'),
+            }),
+        }),
+    ],
     build: {
         // Pin the output to the browser support documented in docs/guide/about.md, rather than following Vite's default
         // target, which moves to newer browser versions with Vite releases.

@@ -25,8 +25,8 @@
     "./styles": "./dist/sliflow.css"
   },
   "files": [
+    "/dist/**/*.d.ts",
     "/dist/sliflow.css",
-    "/dist/Sliflow.d.ts",
     "/dist/sliflow.js",
     "/dist/sliflow.umd.cjs"
   ],
