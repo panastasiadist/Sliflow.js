@@ -139,6 +139,16 @@ describe('Slider', () => {
             },
         );
 
+        it.each([['unknown'], ['toString']])(
+            'should throw an exception when replayStrategy has been configured to the invalid value "%s"',
+            (replayStrategy: string) => {
+                // Execute & Verify
+                // eslint-disable-next-line no-new
+                expect(() => new Slider(sliderElement, { replayStrategy })).toThrow('Invalid configuration');
+                expect(Projector.prototype.setProjectionStrategy).not.toHaveBeenCalled();
+            },
+        );
+
         it.each([
             ['should switch to the first slide when no configuration has been provided', {}, 0],
             [

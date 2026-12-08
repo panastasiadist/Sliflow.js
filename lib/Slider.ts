@@ -4,6 +4,8 @@ import Runtime from './Runtime';
 import BusEvent from './Enums/BusEvent';
 import Projector from './Projector';
 import Configuration from './Configuration';
+import ProjectorInterface from './Interfaces/ProjectorInterface';
+import ProjectionStrategyInterface from './Interfaces/ProjectionStrategyInterface';
 import SwipePlugin from './Plugins/SwipePlugin';
 import NavigationPlugin from './Plugins/NavigationPlugin';
 import StateUpdatePlugin from './Plugins/StateUpdatePlugin';
@@ -16,6 +18,32 @@ import SimpleProjectionStrategy from './Strategies/SimpleProjectionStrategy';
 import RewindProjectionStrategy from './Strategies/RewindProjectionStrategy';
 import ObjectConfigurationLoadingStrategy from './Strategies/ObjectConfigurationLoadingStrategy';
 import AttributeConfigurationLoadingStrategy from './Strategies/AttributeConfigurationLoadingStrategy';
+
+/**
+ * The projection strategies, mapped to the values of the replayStrategy configuration option that select them.
+ *
+ * @since 0.3.0
+ */
+const projectionStrategies = new Map<string, new (projector: ProjectorInterface) => ProjectionStrategyInterface>([
+    ['none', SimpleProjectionStrategy],
+    ['rewind', RewindProjectionStrategy],
+    ['loop', LoopProjectionStrategy],
+]);
+
+/**
+ * The plugins that provide necessary or optional functionality, in the order of their initialization.
+ *
+ * @since 0.3.0
+ */
+const plugins = [
+    DirectionRefreshPlugin,
+    NavigationPlugin,
+    ResizeRefreshPlugin,
+    SlideRefreshPlugin,
+    StateUpdatePlugin,
+    SwipePlugin,
+    TimedTransitionPlugin,
+];
 
 /**
  * The Slider class encapsulate logic and controls for a single slider instance.
@@ -56,30 +84,19 @@ export default class Slider {
 
         const projector = new Projector(runtime, bus);
 
-        const strategy = configuration.getValue<string>('replayStrategy', 'none');
-
         // Set the projection strategy that corresponds to the configured replay strategy.
-        if (strategy === 'loop') {
-            projector.setProjectionStrategy(new LoopProjectionStrategy(projector));
-        } else if (strategy === 'rewind') {
-            projector.setProjectionStrategy(new RewindProjectionStrategy(projector));
-        } else if (strategy === 'none') {
-            projector.setProjectionStrategy(new SimpleProjectionStrategy(projector));
-        } else {
+        const ProjectionStrategy = projectionStrategies.get(configuration.getValue<string>('replayStrategy', 'none'));
+
+        if (!ProjectionStrategy) {
             throw new Error('Invalid configuration');
         }
+
+        projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
         // Switch to the slide defined by the initialSlideIndex configuration option.
         projector.switch(configuration.getValue('initialSlideIndex', 0));
 
-        // Initialize a set of plugins which provide necessary or optional functionality.
-        new DirectionRefreshPlugin(runtime, configuration, projector, bus).init();
-        new NavigationPlugin(runtime, configuration, projector, bus).init();
-        new ResizeRefreshPlugin(runtime, configuration, projector, bus).init();
-        new SlideRefreshPlugin(runtime, configuration, projector, bus).init();
-        new StateUpdatePlugin(runtime, configuration, projector, bus).init();
-        new SwipePlugin(runtime, configuration, projector, bus).init();
-        new TimedTransitionPlugin(runtime, configuration, projector, bus).init();
+        plugins.forEach((Plugin) => new Plugin(runtime, configuration, projector, bus).init());
 
         // Notify the bus that setup is complete and the slider is ready.
         bus.notify(BusEvent.SLIDER_READY);
