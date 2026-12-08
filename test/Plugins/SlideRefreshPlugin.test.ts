@@ -15,7 +15,10 @@ describe('SlideRefreshPlugin', () => {
     let plugin: SlideRefreshPlugin;
     let stageElement: HTMLElement;
     let mockBundle: PluginMockBundle;
+    // The slides as present in the DOM, which the Projector takes into account upon setSlides().
     const currentSlides: Slide[] = [];
+    // The slides the Projector has taken into account.
+    let projectorSlides: Slide[] = [];
     let currentSlideIndex = 0;
     let eventToListener: Record<string, jest.MockedFunction<BusListenerFunction>> = {};
 
@@ -66,6 +69,17 @@ describe('SlideRefreshPlugin', () => {
         };
     }
 
+    /**
+     * Initializes the plugin for a Projector that has taken into account the slides currently present in the DOM, as it
+     * does upon its construction. Any calls caused by the initialization (e.g. due to the initial ResizeObserver
+     * callback) are cleared.
+     */
+    function initPlugin(): void {
+        projectorSlides = [...currentSlides];
+        plugin.init();
+        jest.clearAllMocks();
+    }
+
     function fireSlideAttributeMutation(slideElement: HTMLElement): void {
         slideElement.setAttribute('class', 'new-class');
 
@@ -85,7 +99,14 @@ describe('SlideRefreshPlugin', () => {
             () => currentSlideIndex,
         );
 
-        (mockBundle.projector.getSlides as jest.MockedFunction<() => Slide[]>).mockImplementation(() => currentSlides);
+        (mockBundle.projector.getSlides as jest.MockedFunction<(activeOnly?: boolean) => Slide[]>).mockImplementation(
+            (activeOnly = true) =>
+                activeOnly ? projectorSlides.filter((slide) => slide.getIsActive()) : projectorSlides,
+        );
+
+        (mockBundle.projector.setSlides as jest.MockedFunction<() => void>).mockImplementation(() => {
+            projectorSlides = [...currentSlides];
+        });
 
         const { bus } = mockBundle;
 
@@ -119,6 +140,7 @@ describe('SlideRefreshPlugin', () => {
         jest.clearAllMocks();
         currentSlideIndex = 0;
         currentSlides.splice(0);
+        projectorSlides = [];
         eventToListener = {};
         resetResizeObserverCallbacks();
         resetMutationObserverCallbacks();
@@ -128,10 +150,12 @@ describe('SlideRefreshPlugin', () => {
         it('should defer a refresh requested while slide switching is in progress until switching finishes', () => {
             // Setup
             setupSlides(1, true, 0);
-            plugin.init();
+            initPlugin();
 
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            // E.g. a media query shows another slide.
+            setupSlides(1, true, -1, 'append');
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
 
             // Verify
@@ -150,7 +174,7 @@ describe('SlideRefreshPlugin', () => {
             // Setup
             const slideElement = document.createElement('div');
             setupSlides(1, true, 0, 'replace', slideElement);
-            plugin.init();
+            initPlugin();
 
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
@@ -165,7 +189,7 @@ describe('SlideRefreshPlugin', () => {
         it('should not refresh when switching finishes if no refresh has been deferred', () => {
             // Setup
             setupSlides(1, true, 0);
-            plugin.init();
+            initPlugin();
 
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
@@ -179,7 +203,7 @@ describe('SlideRefreshPlugin', () => {
             // Setup
             const slideElement = document.createElement('div');
             setupSlides(1, true, 0, 'replace', slideElement);
-            plugin.init();
+            initPlugin();
 
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
@@ -200,7 +224,7 @@ describe('SlideRefreshPlugin', () => {
             const slideElement1 = document.createElement('div');
             const slideElement2 = document.createElement('div');
             setupSlides(1, true, 0, 'replace', slideElement1);
-            plugin.init();
+            initPlugin();
 
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
@@ -230,7 +254,7 @@ describe('SlideRefreshPlugin', () => {
         it('should not throw on the removal of an element that has never been observed', () => {
             // Setup
             setupSlides(1, true, 0);
-            plugin.init();
+            initPlugin();
 
             // Execute & Verify
             expect(() =>
@@ -244,7 +268,7 @@ describe('SlideRefreshPlugin', () => {
         it('should not throw on the addition or removal of text nodes', () => {
             // Setup
             setupSlides(1, true, 0);
-            plugin.init();
+            initPlugin();
 
             // Execute & Verify
             expect(() =>
@@ -261,7 +285,7 @@ describe('SlideRefreshPlugin', () => {
             const slideElement2 = document.createElement('div');
             setupSlides(1, true, 0, 'replace', slideElement1);
             setupSlides(1, true, -1, 'append', slideElement2);
-            plugin.init();
+            initPlugin();
 
             currentSlides.splice(1);
             fireMutationObserverCallbacks(stageElement, [createChildListRecord([], [slideElement2])]);
@@ -279,7 +303,7 @@ describe('SlideRefreshPlugin', () => {
             const slideElement1 = document.createElement('div');
             const slideElement2 = document.createElement('div');
             setupSlides(1, true, 0, 'replace', slideElement1);
-            plugin.init();
+            initPlugin();
 
             setupSlides(1, true, -1, 'append', slideElement2);
             fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
@@ -300,7 +324,7 @@ describe('SlideRefreshPlugin', () => {
             // No slides available
 
             // Execute
-            plugin.init();
+            initPlugin();
 
             // Simulate a resize event.
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
@@ -315,9 +339,9 @@ describe('SlideRefreshPlugin', () => {
 
             // Execute
             // On initialization, it will take into account a single present.
-            plugin.init();
+            initPlugin();
 
-            // Simulate a resize event.
+            // Simulate a resize event, which doesn't change the active slides.
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
 
             // Create another active, non-current slide and place it before the previous slide.
@@ -327,19 +351,66 @@ describe('SlideRefreshPlugin', () => {
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
 
             // Verify
-            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(2);
-            expect(mockBundle.projector.switch).toHaveBeenNthCalledWith(1, 0);
-            expect(mockBundle.projector.switch).toHaveBeenNthCalledWith(2, 1);
+            // Only the resize event that has changed the active slides should lead to switching.
+            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith(1);
+        });
+
+        it('should not switch slide on resize if the active slides have not changed', () => {
+            // Setup
+            setupSlides(2, true, 0);
+            initPlugin();
+
+            // Execute
+            fireResizeObserverCallbacks(document.documentElement, 500, 500);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.setDimensions).not.toHaveBeenCalled();
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+        });
+
+        it('should handle the initial callback if the active slides have changed since they were determined', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            // The Projector has determined that there are no active slides (e.g. before a stylesheet has been applied).
+            projectorSlides = [];
+
+            // Execute
+            // The ResizeObserver invokes its initial callback upon initialization.
+            plugin.init();
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.setDimensions).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).toHaveBeenCalledWith(0);
+        });
+
+        it('should not switch slide upon the initial callback if the active slides have not changed', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            projectorSlides = [...currentSlides];
+
+            // Execute
+            // The ResizeObserver invokes its initial callback upon initialization.
+            plugin.init();
+
+            // Verify
+            // Switching would override any pending switch, e.g. to the initial slide.
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
         });
 
         it('should switch to the first available slide if no slide is the current one', () => {
             // Setup
-            // Create a single, active, non-current slide.
+            // Initially, there are no slides.
+            initPlugin();
+
+            // A single, active, non-current slide appears (e.g. shown by a media query).
             setupSlides(1, true, -1);
 
             // Execute
-            plugin.init();
-
             // Simulate a resize event.
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
 
@@ -360,7 +431,7 @@ describe('SlideRefreshPlugin', () => {
 
             // Execute
             // On initialization, it will take into account a single present.
-            plugin.init();
+            initPlugin();
 
             // Simulate the creation of another active, non-current slide.
             setupSlides(1, true, -1, 'append', slideElement2);
@@ -388,7 +459,7 @@ describe('SlideRefreshPlugin', () => {
 
             // Execute
             // On initialization, it will take 2 slides into account.
-            plugin.init();
+            initPlugin();
 
             // Remove the slide created last.
             currentSlides.splice(1);
@@ -421,19 +492,23 @@ describe('SlideRefreshPlugin', () => {
                 // Setup
                 const slideElement = document.createElement('div');
 
-                // Create a single active, current slide.
-                setupSlides(1, true, 0, 'replace', slideElement);
+                // Create an active, current slide, followed by an inactive slide.
+                setupSlides(1, true, 0, 'replace');
+                setupSlides(1, false, -1, 'append', slideElement);
 
                 // Execute
-                // On initialization, it will take 1 slide into account.
-                plugin.init();
+                // On initialization, it will take 1 active slide into account.
+                initPlugin();
 
-                // Simulate change of attributes of a slide element.
+                // Simulate change of attributes of a slide element, which makes the inactive slide active.
                 if (newValue) {
                     slideElement.setAttribute(attribute, newValue);
                 } else {
                     slideElement.removeAttribute(attribute);
                 }
+
+                currentSlides.splice(1);
+                setupSlides(1, true, -1, 'append', slideElement);
 
                 // By the time the mutation is fired, attributes on the elements will have changed.
                 // The change should be detected by the plugin and projector.setSlides and projector.switch be called.
@@ -447,5 +522,20 @@ describe('SlideRefreshPlugin', () => {
                 expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
             },
         );
+
+        it('should not switch slide if a slide attribute modification has not changed the active slides', () => {
+            // Setup
+            const slideElement = document.createElement('div');
+            setupSlides(1, true, 0, 'replace', slideElement);
+            initPlugin();
+
+            // Execute
+            fireSlideAttributeMutation(slideElement);
+
+            // Verify
+            expect(mockBundle.projector.setSlides).toHaveBeenCalledTimes(1);
+            expect(mockBundle.projector.setDimensions).not.toHaveBeenCalled();
+            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
+        });
     });
 });

@@ -2,7 +2,6 @@ import BusEvent from '../Enums/BusEvent';
 import PluginBase from '../Base/PluginBase';
 import isClassAttributeChanged from '../Utilities/isClassAttributeChanged';
 import isStyleAttributeChanged from '../Utilities/isStyleAttributeChanged';
-import handleSuppressibleCallback from '../Utilities/handleSuppressibleCallback';
 
 /**
  * Plugin that observes the slider's HTML for any slide modifications and prompts the Projector to consider them.
@@ -51,10 +50,10 @@ export default class SlideRefreshPlugin extends PluginBase {
             this.setSlideObservation(slide.getElement(), true);
         });
 
-        // Respond to document / viewport resize events (like CSS adjustments).
-        // Ignore the initial callback from the observe() function of the ResizeObserver, which reports the slider's
-        // original dimensions.
-        const observer1 = new ResizeObserver(handleSuppressibleCallback(() => this.refresh(), 1));
+        // Respond to document / viewport resize events (like CSS adjustments, e.g. media queries showing or hiding
+        // slides). The initial callback, invoked due to the observe() function of the ResizeObserver, is handled as
+        // well, in order to take into account any such changes that have occurred since the slides were determined.
+        const observer1 = new ResizeObserver(() => this.refresh());
         observer1.observe(document.documentElement);
 
         // Observe the stage element for any additions or removals of slides.
@@ -106,7 +105,7 @@ export default class SlideRefreshPlugin extends PluginBase {
 
     /**
      * Invoked when a slide is added, removed, or updated, and prompts the Projector to perform the necessary operations
-     * to incorporate these changes.
+     * to incorporate these changes, as long as they have changed the set of active slides.
      *
      * @since 0.1.0
      */
@@ -121,9 +120,23 @@ export default class SlideRefreshPlugin extends PluginBase {
 
         this.refreshPending = false;
 
+        const previousSlides = [...this.projector.getSlides()];
+
         this.projector.setSlides();
 
-        if (this.projector.getSlides().length === 0) {
+        const slides = this.projector.getSlides();
+
+        // Proceed only if the set of active slides has actually changed. Otherwise, there is nothing to take into
+        // account, and switching would be redundant at best (e.g. on every document resize). At worst, it would
+        // override a pending switch, e.g. to the initial slide while the slider is being set up.
+        if (
+            slides.length === previousSlides.length &&
+            slides.every((slide, index) => slide === previousSlides[index])
+        ) {
+            return;
+        }
+
+        if (slides.length === 0) {
             return;
         }
 
