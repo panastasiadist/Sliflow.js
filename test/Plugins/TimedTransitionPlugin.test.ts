@@ -74,10 +74,10 @@ describe('TimedTransitionPlugin', () => {
         eventToListeners = {};
     });
 
-    describe('when initialized with a non positive or non set timedTransitionInterval configuration value', () => {
-        it.each([[0], [-1], [undefined]])(
+    describe('when initialized without a positive, finite timedTransitionInterval configuration value', () => {
+        it.each([[0], [-1], [undefined], ['0'], ['5s'], ['abc'], ['Infinity']])(
             'should not switch to the next slide if timedTransitionInterval is %s',
-            (timedTransitionInterval: number | undefined) => {
+            (timedTransitionInterval: number | string | undefined) => {
                 // Setup
                 const config = timedTransitionInterval !== undefined ? { timedTransitionInterval } : {};
                 mockConfig(config as Record<string, string>);

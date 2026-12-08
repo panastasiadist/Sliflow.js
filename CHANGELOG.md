@@ -18,6 +18,8 @@
 - A slider with a single active slide not getting the `sliflow-end` class, along with `sliflow-start`.
 - The `sliflow-utility-transition-ease-in-out` class applying a `linear` timing function instead of `ease-in-out`.
 - Timed transitions occurring every other interval, i.e. slides switching half as often as configured.
+- A non-numeric timed transition interval (e.g. `5s`) switching slides continuously, instead of disabling timed
+  transitions.
 - Dragging an image or link of a slide with the mouse leaving the slider stuck in a swipe, following the mouse without
   a button being pressed.
 - Touch gestures cancelled by the browser leaving the slider stuck in a swipe, and the browser handling touch gestures

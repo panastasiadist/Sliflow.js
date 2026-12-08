@@ -9,10 +9,12 @@ import BusEvent from '../Enums/BusEvent';
 export default class TimedTransitionPlugin extends PluginBase {
     init(): void {
         const element = this.runtime.getSliderElement();
-        const interval = this.configuration.getValue<number>('timedTransitionInterval', 0);
+        // Configuration values may be strings, so convert the interval before checking it.
+        const interval = Number(this.configuration.getValue<number | string>('timedTransitionInterval', 0));
 
-        // A non-positive value, as in the default one, effectively disables automatic slide transitions.
-        if (interval <= 0) {
+        // Only a positive, finite number enables automatic slide transitions, which the default value doesn't. The
+        // browser would treat an invalid delay (e.g. that of "5s") as no delay at all, switching slides continuously.
+        if (!Number.isFinite(interval) || interval <= 0) {
             return;
         }
 
