@@ -87,7 +87,11 @@ export default class SwipePlugin extends PluginBase {
 
         this.sliderElement = this.runtime.getSliderElement();
         this.swipeTransitionThreshold = this.configuration.getValue('swipeTransitionThreshold', 0);
-        this.swipeDistanceMultiplier = this.configuration.getValue('swipeDistanceMultiplier', 1);
+
+        // A multiplier that isn't a finite number (e.g. "2x") is ignored, as it would make the offsets of the slides
+        // invalid.
+        const multiplier = Number(this.configuration.getValue<number | string>('swipeDistanceMultiplier', 1));
+        this.swipeDistanceMultiplier = Number.isFinite(multiplier) ? multiplier : 1;
 
         const element = this.projector.getProjectorElement();
 

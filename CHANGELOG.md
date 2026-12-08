@@ -25,6 +25,7 @@
 - Touch gestures cancelled by the browser leaving the slider stuck in a swipe, and the browser handling touch gestures
   along the swipe axis itself, e.g. scrolling the page instead of swiping a vertical slider.
 - Non-primary mouse buttons starting a swipe.
+- A non-numeric swipe distance multiplier (e.g. `2x`) breaking swiping, instead of being ignored.
 - Swipes falling short of the swipe transition threshold leaving the slider between two slides, instead of moving back to
   the current one.
 - Dragging a slide with the mouse activating the link or control under the pointer.

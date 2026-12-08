@@ -692,6 +692,20 @@ describe('SwipePlugin', () => {
         );
     });
 
+    describe('when initialized with a swipeDistanceMultiplier value that is not a finite number', () => {
+        it.each([['2x'], ['abc'], ['Infinity']])('ignores the value "%s"', (multiplier: string) => {
+            setupRuntime(false, true);
+            testProjectOnGesture(
+                { swipe: 'true', swipeDistanceMultiplier: multiplier },
+                0,
+                100,
+                100,
+                GestureMode.Touch,
+                true,
+            );
+        });
+    });
+
     describe('when initialized with a swipeAutoSlidingThreshold value', () => {
         it.each([
             ['Next, Horizontal', '50', 100, 0, '+1', false, true],
