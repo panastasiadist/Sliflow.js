@@ -11,6 +11,8 @@
 
 - Clicking an element nested within a navigation control (e.g. an icon within a button) not navigating.
 - Navigation controls added after the slider was created, outside its slides, not navigating.
+- Changes to the `display` style of a slide or the `direction` style of the slider being misdetected when its `style`
+  attribute contains values with semicolons or colons, such as `url()` values.
 
 ## 0.1.1 - May 16, 2024
 
