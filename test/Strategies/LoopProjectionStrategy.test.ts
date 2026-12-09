@@ -166,6 +166,127 @@ class LoopProjectionStrategyTest extends ProjectionStrategyTest {
         });
     }
 
+    protected defineCustomSwitchingTests(): void {
+        const SLIDE_LENGTH = 100;
+
+        // slideCount, currentIndex, targetIndex, isRTL
+        it.each([
+            [5, 0, 1, false],
+            [5, 0, 1, true],
+            [5, 0, 3, false],
+            [5, 3, 6, false],
+            [5, 3, 6, true],
+            [5, 1, -1, false],
+            [5, 1, -1, true],
+            [5, 6, 3, false],
+            [5, -2, 2, false],
+            [3, 2, 2, false],
+        ])(
+            'should place a slide at every virtual position of a switch (slide count: %s, from: %s, to: %s, RTL: %s)',
+            (slideCount: number, currentIndex: number, targetIndex: number, isRTL: boolean) => {
+                // Setup
+                const { projector } = this.mockBundle;
+                const slides = createSlides(slideCount);
+                const coefficient = isRTL ? 1 : -1;
+
+                setupSlides(this.mockBundle, slides, isRTL);
+                (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockReturnValue(currentIndex);
+
+                // Execute
+                this.getProjectionStrategy().switch(targetIndex);
+
+                // Verify
+                for (
+                    let index = Math.min(currentIndex, targetIndex);
+                    index <= Math.max(currentIndex, targetIndex);
+                    index += 1
+                ) {
+                    const slideIndex = ((index % slideCount) + slideCount) % slideCount;
+
+                    expect(slides[slideIndex].setOffset).toHaveBeenLastCalledWith(
+                        (slideIndex - index) * SLIDE_LENGTH * coefficient,
+                        true,
+                    );
+                }
+            },
+        );
+
+        it('should not let the projection that follows a switch undo the placement of the slides', () => {
+            // Setup
+            const { projector } = this.mockBundle;
+            const slides = createSlides(5);
+            const strategy = this.getProjectionStrategy();
+
+            setupSlides(this.mockBundle, slides);
+            (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockReturnValue(3);
+            (projector.project as jest.MockedFunction<(offset: number) => void>).mockImplementationOnce((offset) =>
+                strategy.project(offset),
+            );
+
+            // Execute
+            // The strategy has not projected anything yet, so that its projection (called by the switch through the
+            // projector) considers all offsets stale and would reset them, unless the placement has taken care of it.
+            strategy.switch(6);
+
+            // Verify
+            // The first slide, which is not the target one, stays placed at the virtual position 5.
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(500, true);
+        });
+
+        it('should place the slides before projecting', () => {
+            // Setup
+            const { projector } = this.mockBundle;
+            const slides = createSlides(5);
+
+            setupSlides(this.mockBundle, slides);
+            (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockReturnValue(3);
+
+            // Execute
+            this.getProjectionStrategy().switch(6);
+
+            // Verify
+            const lastPlacementOrder = Math.max(
+                ...slides.flatMap((slide) => (slide.setOffset as jest.Mock).mock.invocationCallOrder),
+            );
+
+            expect(lastPlacementOrder).toBeLessThan((projector.project as jest.Mock).mock.invocationCallOrder[0]);
+        });
+
+        it('should place only as many slides as there are, ending with the target, when the switch is longer', () => {
+            // Setup
+            const { projector } = this.mockBundle;
+            const slides = createSlides(3);
+
+            setupSlides(this.mockBundle, slides);
+            (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockReturnValue(0);
+
+            // Execute
+            this.getProjectionStrategy().switch(7);
+
+            // Verify
+            // The slides of the virtual positions 5, 6 and 7 (the last three before the target).
+            expect(slides[2].setOffset).toHaveBeenLastCalledWith(300, true);
+            expect(slides[0].setOffset).toHaveBeenLastCalledWith(600, true);
+            expect(slides[1].setOffset).toHaveBeenLastCalledWith(600, true);
+        });
+
+        it('should place no slide when there is a single slide', () => {
+            // Setup
+            const { projector } = this.mockBundle;
+            const slides = createSlides(1);
+
+            setupSlides(this.mockBundle, slides);
+            (projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockReturnValue(0);
+
+            // Execute
+            this.getProjectionStrategy().switch(3);
+
+            // Verify
+            expect(slides[0].setOffset).not.toHaveBeenCalled();
+            expect(projector.project).not.toHaveBeenCalled();
+        });
+    }
+
     protected getProjectionScenarios(): ProjectionScenario[] {
         // Cases:
         // - shouldProject = whether the case should lead to a projection

@@ -68,6 +68,8 @@ export default abstract class ProjectionStrategyTest {
                         scenario.cases.forEach((item: SwitchingCase) => this.testSwitching(...item));
                     });
                 });
+
+                this.defineCustomSwitchingTests();
             });
         });
     }
@@ -78,6 +80,13 @@ export default abstract class ProjectionStrategyTest {
      */
 
     protected defineCustomProjectionTests(): void {}
+
+    /**
+     * Defines custom tests of switch(), i.e. tests that don't fit the format of the switching scenarios. It's invoked
+     * within the describe block of switch(), and defines no tests by default.
+     */
+
+    protected defineCustomSwitchingTests(): void {}
 
     private testProjection(
         shouldProject: boolean,
@@ -174,7 +183,7 @@ export default abstract class ProjectionStrategyTest {
             );
 
             (bundle.projector.getSlides as jest.MockedFunction<(activeOnly?: boolean) => Slide[]>).mockImplementation(
-                () => new Array(slideCount).fill(null),
+                () => new Array(slideCount).fill({ setOffset: jest.fn(), getIsActive: () => true }),
             );
 
             (bundle.projector.getSlideLength as jest.MockedFunction<() => number>).mockImplementation(() => slideWidth);

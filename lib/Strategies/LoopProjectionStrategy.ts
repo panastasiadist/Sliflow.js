@@ -59,24 +59,7 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
 
         const coefficient = this.projector.getRuntime().getDirectionCoefficient();
 
-        const slideLength = projector.getSlideLength();
-
-        // The offsets of slides positioned by previous projections are only valid for the same active slides, text
-        // direction and slide length, as the slide displayed at each virtual position (and its offset's sign and size)
-        // depends on them. If any has changed (e.g. a slide has been added, removed, shown or hidden, the direction has
-        // flipped, or the slider has been resized), reset all offsets, so that no slide remains at a stale virtual
-        // position (e.g. overlapping the slide about to be projected).
-        if (
-            coefficient !== this.lastCoefficient ||
-            slideLength !== this.lastSlideLength ||
-            slides.length !== this.lastSlides.length ||
-            slides.some((slide, index) => slide !== this.lastSlides[index])
-        ) {
-            slides.forEach((slide) => slide.setOffset(0, isHorizontal));
-            this.lastCoefficient = coefficient;
-            this.lastSlideLength = slideLength;
-            this.lastSlides = slides;
-        }
+        this.resetStaleOffsets();
 
         const isForward = offset * coefficient > this.lastOffset * coefficient;
         const targetIndex = this.getIndex(offset, isForward, true);
@@ -122,6 +105,7 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
 
         // Ensure there are enough slides to enable a projection.
         if (projector.getSlides().length > 1) {
+            this.placeSlidesAlongSwitch(slideIndex);
             projector.project(slideIndex * projector.getSlideLength() * coefficient, false);
         }
 
@@ -148,5 +132,66 @@ export default class LoopProjectionStrategy extends StrategyBase implements Proj
         const virtualIndex = isForwardMovement ? Math.ceil(coveredSlideCount) : Math.floor(coveredSlideCount);
 
         return isReal ? modulo(virtualIndex, slideCount) : virtualIndex;
+    }
+
+    /**
+     * Places a slide at every virtual position that a switch to the given slide index passes, from the current slide
+     * index to the target one, so that no position of the transition is left empty. Only the slide that the projection
+     * ends at is placed otherwise, which suffices for a switch to a neighboring slide. At most as many positions as
+     * there are slides are placed, ending at the target, as every slide can occupy one position at a time.
+     *
+     * @since 0.2.1
+     * @param targetIndex - The virtual index of the slide to switch to.
+     */
+    private placeSlidesAlongSwitch(targetIndex: number): void {
+        const { projector } = this;
+        const slides = projector.getSlides();
+        const isHorizontal = projector.getRuntime().getIsHorizontal();
+        const coefficient = projector.getRuntime().getDirectionCoefficient();
+        const slideLength = projector.getSlideLength();
+        const currentIndex = projector.getCurrentSlideIndex();
+        const step = currentIndex > targetIndex ? 1 : -1;
+        const count = Math.min(Math.abs(currentIndex - targetIndex) + 1, slides.length);
+
+        // Place the offsets only after the stale ones have been reset, so that the reset cannot undo them.
+        this.resetStaleOffsets();
+
+        for (let position = 0, index = targetIndex; position < count; position += 1, index += step) {
+            const realIndex = modulo(index, slides.length);
+
+            slides[realIndex].setOffset((realIndex - index) * slideLength * coefficient, isHorizontal);
+        }
+    }
+
+    /**
+     * Resets the offsets of all active slides if they are no longer valid, i.e. if the active slides, the text
+     * direction or the slide length have changed since the offsets were last set.
+     *
+     * The offsets of slides positioned by previous projections are only valid for the same active slides, text
+     * direction and slide length, as the slide displayed at each virtual position (and its offset's sign and size)
+     * depends on them. If any has changed (e.g. a slide has been added, removed, shown or hidden, the direction has
+     * flipped, or the slider has been resized), all offsets are reset, so that no slide remains at a stale virtual
+     * position (e.g. overlapping the slide about to be projected).
+     *
+     * @since 0.2.1
+     */
+    private resetStaleOffsets(): void {
+        const { projector } = this;
+        const slides = projector.getSlides();
+        const isHorizontal = projector.getRuntime().getIsHorizontal();
+        const coefficient = projector.getRuntime().getDirectionCoefficient();
+        const slideLength = projector.getSlideLength();
+
+        if (
+            coefficient !== this.lastCoefficient ||
+            slideLength !== this.lastSlideLength ||
+            slides.length !== this.lastSlides.length ||
+            slides.some((slide, index) => slide !== this.lastSlides[index])
+        ) {
+            slides.forEach((slide) => slide.setOffset(0, isHorizontal));
+            this.lastCoefficient = coefficient;
+            this.lastSlideLength = slideLength;
+            this.lastSlides = slides;
+        }
     }
 }
