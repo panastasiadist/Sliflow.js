@@ -3,6 +3,7 @@ import { describe, expect, it, beforeEach, jest, afterEach } from '@jest/globals
 import Slider from '../lib/Slider';
 import Runtime from '../lib/Runtime';
 import Scheduler from '../lib/Scheduler';
+import SchedulerInterface from '../lib/Interfaces/SchedulerInterface';
 import useManualAnimationFrames, { ManualAnimationFrames } from './__mocks__/manualAnimationFrames';
 import HtmlClass from '../lib/Enums/HtmlClass';
 import Projector from '../lib/Projector';
@@ -357,6 +358,24 @@ describe('Slider', () => {
             slider.destroy();
 
             // Verify
+            expect(animationFrames.getRequestedFrameCount()).toBe(0);
+        });
+
+        it('should run no change that was scheduled for a later frame, once destroyed', () => {
+            // Setup
+            const slider = new Slider(sliderElement);
+            const scheduler = (SwipePlugin as jest.Mock).mock.calls[0][4] as SchedulerInterface;
+            const task = jest.fn();
+
+            scheduler.scheduleDeferredWrite(task);
+
+            // Execute
+            slider.destroy();
+            animationFrames.runFrame();
+            animationFrames.runFrame();
+
+            // Verify
+            expect(task).not.toHaveBeenCalled();
             expect(animationFrames.getRequestedFrameCount()).toBe(0);
         });
     });

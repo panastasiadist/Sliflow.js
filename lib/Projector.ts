@@ -4,7 +4,6 @@ import modulo from './Utilities/modulo';
 import getContentBoxLength from './Utilities/getContentBoxLength';
 import BusInterface from './Interfaces/BusInterface';
 import RuntimeInterface from './Interfaces/RuntimeInterface';
-import executeUIFunctions from './Utilities/executeUIFunctions';
 import ProjectorInterface from './Interfaces/ProjectorInterface';
 import SchedulerInterface from './Interfaces/SchedulerInterface';
 import ProjectionStrategyInterface from './Interfaces/ProjectionStrategyInterface';
@@ -255,23 +254,25 @@ export default class Projector implements ProjectorInterface {
             return;
         }
 
-        const steps = [
-            () => this.startTransition(),
-            () => {
-                this.projectionStrategy.switch(targetIndex);
+        // The steps are performed in subsequent frames, by which time the projector may be destroyed. A step that
+        // is requested during a frame (e.g. by a bus event listener) starts in that frame.
+        const performStep = (step: () => void) => () => {
+            if (!this.isDestroyed) {
+                step();
+            }
+        };
 
-                // Apply the changes of the switch in this frame, instead of in the next one.
-                this.scheduler.flushSync();
-            },
-            () => this.finishTransition(),
-        ];
+        this.scheduler.scheduleWrite(
+            performStep(() => {
+                this.startTransition();
 
-        // The steps are performed over subsequent browser repaints, by which time the projector may be destroyed.
-        executeUIFunctions(
-            steps.map((step) => () => {
-                if (!this.isDestroyed) {
-                    step();
-                }
+                this.scheduler.scheduleDeferredWrite(
+                    performStep(() => {
+                        this.projectionStrategy.switch(targetIndex);
+
+                        this.scheduler.scheduleDeferredWrite(performStep(() => this.finishTransition()));
+                    }),
+                );
             }),
         );
     }

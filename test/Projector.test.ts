@@ -17,6 +17,7 @@ describe('Projector', () => {
     let mockProjectionStrategy: ProjectionStrategyInterface;
     let projector: Projector;
     let bus: Bus;
+    let scheduler: Scheduler;
     let sliderElement: HTMLElement;
 
     // Dimensions of the projector element's content box, set by its inline style.
@@ -78,7 +79,8 @@ describe('Projector', () => {
 
         mockRuntime = new Runtime(sliderElement, false, true);
         bus = new Bus();
-        projector = new Projector(mockRuntime, bus, new Scheduler());
+        scheduler = new Scheduler();
+        projector = new Projector(mockRuntime, bus, scheduler);
 
         projector.setProjectionStrategy(mockProjectionStrategy);
     });
@@ -771,12 +773,12 @@ describe('Projector', () => {
 
             // Execute
             projector.switch(1);
-            runFrame();
+            runFrame(); // Start step: the slides do not move yet
 
             // Verify
             expect(projector.getProjectorElement().style.transform).toBe('');
 
-            runFrame();
+            runFrame(); // Move step: the slides move in the same frame
             expect(projector.getProjectorElement().style.transform).toBe('translateX(-600px)');
         });
 
@@ -792,6 +794,122 @@ describe('Projector', () => {
             // Verify
             expect(projector.getProjectorElement().style.transform).toBe('');
             expect(getWriteCount()).toBe(1);
+        });
+    });
+
+    describe('scheduled switching', () => {
+        // A switch takes three subsequent frames. The first one runs its start step (it starts the transition), the
+        // second one runs its move step (it moves the slides), and the third one runs its finish step (it finishes the
+        // transition).
+        let runFrame: () => void;
+
+        function getTransitionNotifications(): unknown[] {
+            return (bus.notify as jest.Mock).mock.calls
+                .map((args) => args[0])
+                .filter((event) =>
+                    [BusEvent.TRANSITIONING_STARTED, BusEvent.TRANSITIONING_FINISHED].includes(event as BusEvent),
+                );
+        }
+
+        beforeEach(() => {
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            ({ runFrame } = useManualAnimationFrames());
+            jest.spyOn(bus, 'notify');
+        });
+
+        afterEach(() => {
+            // Reset
+            jest.restoreAllMocks();
+        });
+
+        it('should run no step before the first frame', () => {
+            // Execute
+            projector.switch(1);
+
+            // Verify
+            expect(getTransitionNotifications()).toEqual([]);
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+        });
+
+        it('should run the start, the move and the finish step in three subsequent frames', () => {
+            // Execute & Verify
+            projector.switch(1);
+
+            runFrame(); // Start step
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+
+            runFrame(); // Move step
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+            expect(mockProjectionStrategy.switch).toHaveBeenCalledWith(1);
+
+            runFrame(); // Finish step
+            expect(getTransitionNotifications()).toEqual([
+                BusEvent.TRANSITIONING_STARTED,
+                BusEvent.TRANSITIONING_FINISHED,
+            ]);
+        });
+
+        it('should leave the move step to its own frame when changes are flushed after the start step', () => {
+            // Setup
+            projector.switch(1);
+            runFrame(); // Start step
+
+            // Execute
+            // An observer callback of a plugin flushes the pending changes between the start and the move frame.
+            scheduler.flushSync();
+
+            // Verify
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+
+            runFrame(); // Move step
+            expect(mockProjectionStrategy.switch).toHaveBeenCalledTimes(1);
+        });
+
+        it('should run the start step in the frame in which the switch is requested during a frame', () => {
+            // Setup
+            scheduler.scheduleWrite(() => projector.switch(1));
+
+            // Execute
+            runFrame(); // Runs the write that requests the switch, followed by the start step of the switch
+
+            // Verify
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+        });
+
+        it('should apply the offsets of the move step once, in the frame of the move step', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(projector.getProjectorElement(), 'transform');
+            (mockProjectionStrategy.switch as jest.Mock).mockImplementationOnce(() => {
+                projector.setOffset(-300);
+                projector.setOffset(-600);
+            });
+
+            projector.switch(1);
+            runFrame(); // Start step
+
+            // Execute
+            runFrame(); // Move step
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-600px)');
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('should run neither the move nor the finish step when destroyed after the start step', () => {
+            // Setup
+            projector.switch(1);
+            runFrame(); // Start step
+
+            // Execute
+            projector.destroy();
+            runFrame(); // Move step, which is skipped
+            runFrame(); // Finish step, which is skipped
+
+            // Verify
+            expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
+            expect(getTransitionNotifications()).toEqual([BusEvent.TRANSITIONING_STARTED]);
         });
     });
 });

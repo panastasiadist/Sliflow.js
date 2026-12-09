@@ -139,8 +139,10 @@ export default class Slider {
             initializedPlugins.forEach((plugin) => plugin.destroy());
             projector.destroy();
 
-            // Apply the changes that restore the HTML elements right away, rather than in the next animation frame.
+            // Apply the changes that restore the HTML elements right away, rather than in the next animation frame, and
+            // then stop the scheduler, so that nothing waiting for a later frame (e.g. a step of a switch) runs.
             scheduler.flushSync();
+            scheduler.destroy();
         });
 
         // Switch to the slide defined by the initialSlideIndex configuration option, once the plugins are listening and
