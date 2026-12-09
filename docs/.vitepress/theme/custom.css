@@ -1,40 +1,78 @@
-@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
-
-
 :root {
-    --vp-font-size-body: '14px';
-    --vp-font-family-head: 'EB Garamond', serif;
-    --vp-font-family-base: 'Poppins', sans-serif;
-    --vp-font-family-mono: 'JetBrains Mono', monospace;
+    --vp-font-family-base:
+        'Google Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --vp-font-family-mono:
+        'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
     --vp-code-font-size: 14px;
+    --docs-prose-line-height: 2;
+    --vp-code-line-height: var(--docs-prose-line-height);
     --vp-home-hero-name-color: #00873d;
     --vp-c-brand-1: #00873d;
     --vp-button-brand-bg: #00873d;
     --vp-button-brand-hover-bg: #007736;
 }
 
+/* The green above has a contrast ratio of about 3.7:1 against the dark background, so lighten it there. */
+.dark {
+    --vp-home-hero-name-color: #3ecf7a;
+    --vp-c-brand-1: #3ecf7a;
+    --vp-c-brand-2: #5fdc92;
+}
+
 body {
-    font-size: 14px;
+    font-size: 15px;
 }
 
-.vp-doc h1,
-.vp-doc h2,
-.vp-doc h3 {
-    font-family: var(--vp-font-family-head);
+/*
+ * Prose is set larger than the theme's default and loosely spaced, to ease reading. The body font is narrow, so a line
+ * of the default column holds about 94 characters at this size. Narrowing the column is avoided, as it would make the
+ * long class names of the tables wrap.
+ */
+.vp-doc p,
+.vp-doc li {
+    font-size: 16px;
+    line-height: var(--docs-prose-line-height);
 }
 
+/* The theme fixes the line height of the paragraphs of info, warning and other blocks, overriding the above. */
+.vp-doc .custom-block p {
+    line-height: var(--docs-prose-line-height);
+}
+
+/* Headings are set larger than the theme's defaults, so that they stand out from the larger prose. */
 @media (min-width: 768px) {
     .vp-doc h1 {
-        font-size: 34px;
+        font-size: 32px;
     }
 
     .vp-doc h2 {
-        font-size: 28px;
+        font-size: 26px;
     }
 
     .vp-doc h3 {
-        font-size: 22px;
+        font-size: 20px;
     }
+}
+
+/*
+ * Navigation is set larger than the theme's defaults (14px, or 13px for the page outline). The repeated classes raise
+ * the specificity above that of the theme's component-scoped rules.
+ */
+.VPSidebar .VPSidebarItem.VPSidebarItem .text.text,
+.VPNavBar .VPNavBarMenuLink.VPNavBarMenuLink,
+.VPNavBar .VPFlyout .text.text,
+.VPNavScreenMenuLink.VPNavScreenMenuLink {
+    font-size: 15px;
+}
+
+.VPDocAsideOutline .outline-title.outline-title,
+.VPDocAsideOutline .outline-link.outline-link {
+    font-size: 15px;
+}
+
+/* Inline code follows the size of the text around it, rather than being fixed at the size of code blocks. */
+.vp-doc :not(pre, h1, h2, h3, h4, h5, h6) > code {
+    font-size: 0.9em;
 }
 
 .VPFeatures .VPImage {

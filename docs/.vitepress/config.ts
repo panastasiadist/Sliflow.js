@@ -125,7 +125,7 @@ export default defineConfig({
         footer: {
             message: 'Released under the MIT License.',
             copyright:
-                'Copyright © 2024-present <a href="https://anastasiadis.me" title="Panagiotis Anastasiadis" target="_blank">Panagiotis Anastasiadis</a>',
+                'Copyright © 2026-present <a href="https://anastasiadis.me" title="Panagiotis Anastasiadis" target="_blank">Panagiotis Anastasiadis</a>',
         },
     },
 });

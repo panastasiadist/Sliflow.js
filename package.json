@@ -47,6 +47,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/google-sans": "^5.3.4",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@jest/globals": "^30.5.2",
     "@types/node": "^22.20.7",
     "@vitejs/plugin-vue": "^6.1.1",
