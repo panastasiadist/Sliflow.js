@@ -133,6 +133,7 @@ describe('SlideRefreshPlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         );
     });
 

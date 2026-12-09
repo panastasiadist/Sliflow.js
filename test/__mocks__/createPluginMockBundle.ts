@@ -3,9 +3,11 @@ import Bus from './Bus';
 import Runtime from './Runtime';
 import Projector from './Projector';
 import Configuration from './Configuration';
+import Scheduler from '../../lib/Scheduler';
 import BusInterface from '../../lib/Interfaces/BusInterface';
 import RuntimeInterface from '../../lib/Interfaces/RuntimeInterface';
 import ProjectorInterface from '../../lib/Interfaces/ProjectorInterface';
+import SchedulerInterface from '../../lib/Interfaces/SchedulerInterface';
 import ConfigurationInterface from '../../lib/Interfaces/ConfigurationInterface';
 
 export interface PluginMockBundle {
@@ -13,6 +15,7 @@ export interface PluginMockBundle {
     configuration: ConfigurationInterface;
     projector: ProjectorInterface;
     runtime: RuntimeInterface;
+    scheduler: SchedulerInterface;
 }
 
 export function createPluginMockBundle(
@@ -31,5 +34,6 @@ export function createPluginMockBundle(
         runtime,
         projector,
         configuration: new Configuration(element),
+        scheduler: new Scheduler(),
     };
 }

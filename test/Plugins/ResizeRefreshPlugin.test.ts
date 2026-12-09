@@ -32,6 +32,7 @@ describe('ResizeRefreshPlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         ).init();
     }
 
@@ -144,6 +145,7 @@ describe('ResizeRefreshPlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         );
 
         plugin.init();

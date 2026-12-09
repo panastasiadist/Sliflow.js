@@ -92,6 +92,7 @@ describe('StateUpdatePlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         ).init();
     });
 
@@ -321,6 +322,7 @@ describe('StateUpdatePlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         );
 
         plugin.init();

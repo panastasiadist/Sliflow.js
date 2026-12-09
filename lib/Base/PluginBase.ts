@@ -2,6 +2,7 @@ import BusInterface from '../Interfaces/BusInterface';
 import ConfigurationInterface from '../Interfaces/ConfigurationInterface';
 import RuntimeInterface from '../Interfaces/RuntimeInterface';
 import ProjectorInterface from '../Interfaces/ProjectorInterface';
+import SchedulerInterface from '../Interfaces/SchedulerInterface';
 
 /**
  * This class should be inherited by plugin classes.
@@ -24,12 +25,14 @@ export default abstract class PluginBase {
      * @param configuration - The configuration service to be used by subclasses.
      * @param projector - The projector service to be used by subclasses.
      * @param bus - The bus service to be used by subclasses.
+     * @param scheduler - The scheduler service to be used by subclasses (since 0.2.1).
      */
     constructor(
         protected readonly runtime: RuntimeInterface,
         protected readonly configuration: ConfigurationInterface,
         protected readonly projector: ProjectorInterface,
         protected readonly bus: BusInterface,
+        protected readonly scheduler: SchedulerInterface,
     ) {}
 
     /**

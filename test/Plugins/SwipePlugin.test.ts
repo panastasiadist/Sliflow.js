@@ -168,7 +168,13 @@ describe('SwipePlugin', () => {
         // Setup
         projectorElement = document.createElement('div');
         sliderElement = document.createElement('div');
-        plugin = new SwipePlugin(mockBundle.runtime, mockBundle.configuration, mockBundle.projector, mockBundle.bus);
+        plugin = new SwipePlugin(
+            mockBundle.runtime,
+            mockBundle.configuration,
+            mockBundle.projector,
+            mockBundle.bus,
+            mockBundle.scheduler,
+        );
     });
 
     afterEach(() => {
@@ -388,6 +394,7 @@ describe('SwipePlugin', () => {
                 mockBundle.configuration,
                 mockBundle.projector,
                 mockBundle.bus,
+                mockBundle.scheduler,
             );
             projectorElement = document.createElement('div');
             plugin.init();

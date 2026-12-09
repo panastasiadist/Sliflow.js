@@ -1,6 +1,7 @@
 import './main.css';
 import Bus from './Bus';
 import Runtime from './Runtime';
+import Scheduler from './Scheduler';
 import BusEvent from './Enums/BusEvent';
 import Projector from './Projector';
 import Configuration from './Configuration';
@@ -86,6 +87,8 @@ export default class Slider {
 
         const bus = new Bus();
 
+        const scheduler = new Scheduler();
+
         const configuration = new Configuration(element, config);
 
         const runtime = new Runtime(
@@ -125,7 +128,7 @@ export default class Slider {
         projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
         const initializedPlugins = plugins.map((Plugin) => {
-            const plugin = new Plugin(runtime, configuration, projector, bus);
+            const plugin = new Plugin(runtime, configuration, projector, bus, scheduler);
             plugin.init();
 
             return plugin;

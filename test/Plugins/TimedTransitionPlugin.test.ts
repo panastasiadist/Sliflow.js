@@ -63,6 +63,7 @@ describe('TimedTransitionPlugin', () => {
             mockBundle.configuration,
             mockBundle.projector,
             mockBundle.bus,
+            mockBundle.scheduler,
         );
     });
 

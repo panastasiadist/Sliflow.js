@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, jest, afterEach } from '@jest/globals
 
 import Slider from '../lib/Slider';
 import Runtime from '../lib/Runtime';
+import Scheduler from '../lib/Scheduler';
 import HtmlClass from '../lib/Enums/HtmlClass';
 import Projector from '../lib/Projector';
 import SimpleProjectionStrategy from '../lib/Strategies/SimpleProjectionStrategy';
@@ -78,6 +79,39 @@ describe('Slider', () => {
 
             // Execute & Verify
             expect(() => new Slider(emptySlideElement)).toThrow();
+        });
+    });
+
+    describe('services', () => {
+        it('should give the plugins one and the same scheduler', () => {
+            // Execute
+            new Slider(sliderElement);
+
+            // Verify
+            const pluginClasses = [
+                SwipePlugin,
+                NavigationPlugin,
+                ResizeRefreshPlugin,
+                SlideRefreshPlugin,
+                TimedTransitionPlugin,
+            ];
+
+            const schedulers = pluginClasses.map((pluginClass) => (pluginClass as jest.Mock).mock.calls[0][4]);
+
+            expect(schedulers[0]).toBeInstanceOf(Scheduler);
+            schedulers.forEach((scheduler) => expect(scheduler).toBe(schedulers[0]));
+        });
+
+        it('should give each slider its own scheduler', () => {
+            // Execute
+            new Slider(sliderElement);
+            new Slider(sliderElement);
+
+            // Verify
+            const { calls } = (SwipePlugin as jest.Mock).mock;
+
+            expect(calls).toHaveLength(2);
+            expect(calls[0][4]).not.toBe(calls[1][4]);
         });
     });
 
