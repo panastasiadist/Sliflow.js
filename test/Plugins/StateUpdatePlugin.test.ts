@@ -6,6 +6,7 @@ import BusEvent from '../../lib/Enums/BusEvent';
 import HtmlClass from '../../lib/Enums/HtmlClass';
 import { BusListenerFunction } from '../../lib/Interfaces/BusInterface';
 import Slide from '../../lib/Slide';
+import useManualAnimationFrames, { ManualAnimationFrames } from '../__mocks__/manualAnimationFrames';
 
 describe('StateUpdatePlugin', () => {
     let mockBundle: PluginMockBundle;
@@ -34,7 +35,7 @@ describe('StateUpdatePlugin', () => {
         sliderElement.appendChild(slideElement);
         sliderElement.appendChild(indicatorElement);
 
-        const slide = new Slide(slideElement);
+        const slide = new Slide(slideElement, mockBundle.scheduler);
         slide.setIsActive();
         slides.push(slide);
 
@@ -343,5 +344,131 @@ describe('StateUpdatePlugin', () => {
         expect(getClasses(sliderElement)).toEqual(['custom']);
         expect(getClasses(slide.getElement())).toEqual(['custom']);
         expect(getClasses(getIndicator(0))).toEqual([]);
+    });
+
+    describe('scheduled changes', () => {
+        let animationFrames: ManualAnimationFrames;
+
+        beforeEach(() => {
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            animationFrames = useManualAnimationFrames();
+        });
+
+        afterEach(() => {
+            // Reset
+            animationFrames.requestAnimationFrameSpy.mockRestore();
+            animationFrames.cancelAnimationFrameSpy.mockRestore();
+        });
+
+        it('should change the position, first, last, start and end classes in the next frame', () => {
+            // Setup
+            const slide = addSlide();
+
+            // Execute
+            setCurrentSlide(0);
+
+            // Verify
+            expect(getClasses(slide.getElement())).toEqual([]);
+            expect(getClasses(sliderElement)).toEqual([]);
+
+            animationFrames.runFrame();
+            expect(getClasses(slide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST, HtmlClass.LAST].sort());
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.END, HtmlClass.START].sort());
+        });
+
+        it('should read the style of the indicators before it changes any class', () => {
+            // Setup
+            addSlide();
+            addSlide();
+            setCurrentSlide(0);
+            animationFrames.runFrame();
+
+            const htmlBeforeUpdate = sliderElement.outerHTML;
+            const htmlWhenReading: string[] = [];
+            const getComputedStyle = window.getComputedStyle.bind(window);
+
+            const getComputedStyleSpy = jest.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+                htmlWhenReading.push(sliderElement.outerHTML);
+                return getComputedStyle(element);
+            });
+
+            try {
+                // Execute
+                setCurrentSlide(1);
+                animationFrames.runFrame();
+
+                // Verify
+                expect(htmlWhenReading.length).toBeGreaterThan(0);
+                htmlWhenReading.forEach((html) => expect(html).toBe(htmlBeforeUpdate));
+            } finally {
+                getComputedStyleSpy.mockRestore();
+            }
+        });
+
+        it('should read the style of the indicators when the slide is set, not in the next frame', () => {
+            // Setup
+            addSlide();
+            addSlide();
+
+            const getComputedStyleSpy = jest.spyOn(window, 'getComputedStyle');
+
+            try {
+                // Execute
+                setCurrentSlide(0);
+
+                // Verify
+                expect(getComputedStyleSpy).toHaveBeenCalledTimes(2);
+
+                animationFrames.runFrame();
+                expect(getComputedStyleSpy).toHaveBeenCalledTimes(2);
+            } finally {
+                getComputedStyleSpy.mockRestore();
+            }
+        });
+
+        it('should end up with the classes of the last current slide when it changes more than once per frame', () => {
+            // Setup
+            const firstSlide = addSlide();
+            const secondSlide = addSlide();
+            const thirdSlide = addSlide();
+
+            // Execute
+            setCurrentSlide(0);
+            setCurrentSlide(1);
+            setCurrentSlide(2);
+            animationFrames.runFrame();
+
+            // Verify
+            expect(getClasses(firstSlide.getElement())).toEqual(['sliflow-current-p2', HtmlClass.FIRST]);
+            expect(getClasses(secondSlide.getElement())).toEqual(['sliflow-current-p1']);
+            expect(getClasses(thirdSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.LAST].sort());
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.END]);
+        });
+
+        it('should not add any class once destroyed, through an update that was still waiting', () => {
+            // Setup
+            const plugin = new StateUpdatePlugin(
+                mockBundle.runtime,
+                mockBundle.configuration,
+                mockBundle.projector,
+                mockBundle.bus,
+                mockBundle.scheduler,
+            );
+
+            plugin.init();
+
+            const slide = addSlide();
+
+            setCurrentSlide(0);
+
+            // Execute
+            plugin.destroy();
+            animationFrames.runFrame();
+
+            // Verify
+            expect(getClasses(slide.getElement())).toEqual([]);
+            expect(getClasses(getIndicator(0))).toEqual([]);
+            expect(getClasses(sliderElement)).toEqual([]);
+        });
     });
 });

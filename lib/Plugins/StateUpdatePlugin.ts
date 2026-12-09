@@ -66,8 +66,13 @@ export default class StateUpdatePlugin extends PluginBase {
         ];
 
         this.addCleanup(() => {
-            element.classList.remove(HtmlClass.READY, HtmlClass.START, HtmlClass.END, HtmlClass.TRANSITIONING);
-            this.removeStateClasses(this.getIndicators());
+            const positionedElements = this.getElementsWithPossiblePositionClasses(this.getIndicators());
+
+            // Scheduled after any update that is still waiting, so that the update cannot add classes back.
+            this.scheduler.scheduleWrite(() => {
+                element.classList.remove(HtmlClass.READY, HtmlClass.START, HtmlClass.END, HtmlClass.TRANSITIONING);
+                this.removePositionClasses(positionedElements);
+            });
         });
 
         listeners.forEach((item) => {
@@ -75,6 +80,20 @@ export default class StateUpdatePlugin extends PluginBase {
                 this.performStateUpdate(item[1]);
             });
         });
+    }
+
+    /**
+     * Retrieves the elements that may have position classes: all slides, active and inactive, and the given indicators.
+     *
+     * @since 0.2.1
+     * @param indicators - The indicators whose elements to include.
+     * @returns The elements of the slides and of the indicators.
+     */
+    private getElementsWithPossiblePositionClasses(indicators: Indicator[]): HTMLElement[] {
+        return [
+            ...this.projector.getSlides(false).map((slide) => slide.getElement()),
+            ...indicators.map((indicator) => indicator.element),
+        ];
     }
 
     /**
@@ -127,23 +146,30 @@ export default class StateUpdatePlugin extends PluginBase {
 
         const indicators = this.getIndicators();
         const lastIndex = slides.length - 1;
+        const sliderElement = this.runtime.getSliderElement();
 
-        // Reset the state classes of all slides and indicators, active and inactive, as they are re-set below.
-        this.removeStateClasses(indicators);
-
-        // Mark the active slides and indicators with classes reflecting their relation to the current slide.
-        [
+        // Do all the reading first, so that the browser computes the styles once, as the changes below are applied
+        // together in the next frame. Reading after changing classes would make it compute them on the spot.
+        const candidateElements = this.getElementsWithPossiblePositionClasses(indicators);
+        const markedItems = [
             ...slides.map((slide, slideIndex) => ({ element: slide.getElement(), slideIndex })),
             ...indicators.filter((indicator) => window.getComputedStyle(indicator.element).display !== 'none'),
-        ].forEach(({ element, slideIndex }) => {
-            element.classList.add(generatePositionClass(slideIndex - index));
-            element.classList.toggle(HtmlClass.FIRST, slideIndex === 0);
-            element.classList.toggle(HtmlClass.LAST, slideIndex === lastIndex);
-        });
+        ];
 
-        const sliderElement = this.runtime.getSliderElement();
-        sliderElement.classList.toggle(HtmlClass.START, index === 0);
-        sliderElement.classList.toggle(HtmlClass.END, index === lastIndex);
+        this.scheduler.scheduleWrite(() => {
+            // Reset the position classes of all slides and indicators, active and inactive, as they are re-set below.
+            this.removePositionClasses(candidateElements);
+
+            // Mark the active slides and indicators with classes reflecting their relation to the current slide.
+            markedItems.forEach(({ element, slideIndex }) => {
+                element.classList.add(generatePositionClass(slideIndex - index));
+                element.classList.toggle(HtmlClass.FIRST, slideIndex === 0);
+                element.classList.toggle(HtmlClass.LAST, slideIndex === lastIndex);
+            });
+
+            sliderElement.classList.toggle(HtmlClass.START, index === 0);
+            sliderElement.classList.toggle(HtmlClass.END, index === lastIndex);
+        });
     }
 
     /**
@@ -159,16 +185,13 @@ export default class StateUpdatePlugin extends PluginBase {
     }
 
     /**
-     * Removes the state classes of all slides, active and inactive, and of the given indicators.
+     * Removes the position classes (current, first and last) of the given elements.
      *
      * @since 0.2.1
-     * @param indicators - The indicators whose classes to remove.
+     * @param elements - The elements whose position classes to remove.
      */
-    private removeStateClasses(indicators: Indicator[]): void {
-        [
-            ...this.projector.getSlides(false).map((slide) => slide.getElement()),
-            ...indicators.map((indicator) => indicator.element),
-        ].forEach((element) => {
+    private removePositionClasses(elements: HTMLElement[]): void {
+        elements.forEach((element) => {
             Array.from(element.classList)
                 .filter(
                     (className) =>
