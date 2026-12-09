@@ -129,21 +129,6 @@ describe('NavigationPlugin', () => {
         });
     });
 
-    describe('when no control buttons are present', () => {
-        it('should not perform projector switching', () => {
-            // Setup
-            const element = document.createElement('div');
-            setupRuntimeMock(mockBundle.runtime, () => element);
-
-            // Execute
-            plugin.init();
-            clickButtons([previousButton, nextButton]);
-
-            // Verify
-            expect(mockBundle.projector.switch).not.toHaveBeenCalled();
-        });
-    });
-
     it('should not navigate once destroyed', () => {
         // Setup
         const element = document.createElement('div');

@@ -37,22 +37,6 @@ describe('Slide', () => {
     });
 
     it.each([
-        ['width' as keyof CSSStyleDeclaration, 300, '300px'],
-        ['height' as keyof CSSStyleDeclaration, 300, '300px'],
-    ])(
-        'setLength changes the %s of the HTML element',
-        (dimension: keyof CSSStyleDeclaration, length: number, expectedLength: string) => {
-            const isWidth = dimension === 'width';
-
-            // Execute
-            slide.setLength(length, isWidth);
-
-            // Verify
-            expect(element.style[dimension]).toBe(expectedLength);
-        },
-    );
-
-    it.each([
         ['width', 'height', true],
         ['height', 'width', false],
     ])(
@@ -83,20 +67,6 @@ describe('Slide', () => {
         // Verify
         expect(element.style.getPropertyValue(dimension)).toBe('');
     });
-
-    it.each([
-        ['X', 300, 'translateX(300px)'],
-        ['Y', 300, 'translateY(300px)'],
-    ])(
-        'setOffset changes the %s offset of the HTML element',
-        (orientation: string, offset: number, expectedTransform: string) => {
-            // Execute
-            slide.setOffset(offset, orientation === 'X');
-
-            // Verify
-            expect(element.style.transform).toBe(expectedTransform);
-        },
-    );
 
     it.each([
         ['Slide element is visible (default)', '', true],

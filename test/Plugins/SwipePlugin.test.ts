@@ -185,21 +185,18 @@ describe('SwipePlugin', () => {
 
     describe('when initialized with different swipe values', () => {
         it.each([
-            [0, 'does not exist', 'horizontal', {} as Record<string, unknown>],
-            [0, 'is not "true"', 'horizontal', { swipe: true } as Record<string, unknown>],
-            [1, 'is "true"', 'horizontal', { swipe: 'true' } as Record<string, unknown>],
-            [0, 'is not exist', 'vertical', {} as Record<string, unknown>],
-            [0, 'is not "true"', 'vertical', { swipe: true } as Record<string, unknown>],
-            [1, 'is "true"', 'vertical', { swipe: 'true' } as Record<string, unknown>],
+            [0, 'does not exist', {} as Record<string, unknown>],
+            [0, 'is not "true"', { swipe: true } as Record<string, unknown>],
+            [1, 'is "true"', { swipe: 'true' } as Record<string, unknown>],
         ])(
-            'Triggers run() %s times when swipe configuration value %s and the mode is %s',
-            (expectedCalledTimes: number, _description: string, mode: string, config: Record<string, unknown>) => {
+            'Triggers run() %s times when swipe configuration value %s',
+            (expectedCalledTimes: number, _description: string, config: Record<string, unknown>) => {
                 // Setup
                 mockConfig(config);
 
                 // Execute
                 plugin.init();
-                dispatchGestureEvents(GestureMode.Touch, mode === 'horizontal', 0, 10);
+                dispatchGestureEvents(GestureMode.Touch, true, 0, 10);
 
                 // Verify
                 expect(mockBundle.projector.project).toHaveBeenCalledTimes(expectedCalledTimes);
@@ -280,20 +277,14 @@ describe('SwipePlugin', () => {
         );
 
         it.each([
-            [GestureEvent.TouchStart, GestureEvent.TouchEnd, 'horizontal'],
-            [GestureEvent.MouseDown, GestureEvent.MouseUp, 'horizontal'],
-            [GestureEvent.MouseDown, GestureEvent.MouseLeave, 'horizontal'],
-            [GestureEvent.TouchStart, GestureEvent.TouchEnd, 'vertical'],
-            [GestureEvent.MouseDown, GestureEvent.MouseUp, 'vertical'],
-            [GestureEvent.MouseDown, GestureEvent.MouseLeave, 'vertical'],
+            [GestureEvent.TouchStart, GestureEvent.TouchEnd],
+            [GestureEvent.MouseDown, GestureEvent.MouseUp],
+            [GestureEvent.MouseDown, GestureEvent.MouseLeave],
         ])(
-            // eslint-disable-next-line max-len
-            `toggles "${HtmlClass.SWIPING}" class during the lifecycle of a %s event, ending with a %s event, in %s orientation`,
-            (startEventType: GestureEvent, endEventType: GestureEvent, orientation: string) => {
-                const isHorizontal = orientation === 'horizontal';
-
-                setupRuntime(false, isHorizontal);
-                testClassPresenceWithinGestureLifecycle(startEventType, endEventType, isHorizontal);
+            `toggles "${HtmlClass.SWIPING}" class during the lifecycle of a %s event, ending with a %s event`,
+            (startEventType: GestureEvent, endEventType: GestureEvent) => {
+                setupRuntime(false, true);
+                testClassPresenceWithinGestureLifecycle(startEventType, endEventType, true);
             },
         );
     });

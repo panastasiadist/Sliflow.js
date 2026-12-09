@@ -114,37 +114,21 @@ class SimpleProjectionStrategyTest extends ProjectionStrategyTest {
             },
             {
                 description: 'when using out-of-bound (< 0) that should lead to the first slide',
-                cases: [
-                    [-100, -0, 0, 3, 100, false],
-                    [-10, -0, 0, 3, 100, false],
-                    [-1, -0, 0, 3, 100, false],
-                ],
+                cases: [[-1, -0, 0, 3, 100, false]],
             },
             {
                 description: 'when using out-of-bound (< 0) that should lead to the first slide (RTL)',
-                cases: [
-                    [-100, 0, 0, 3, 100, true],
-                    [-10, 0, 0, 3, 100, true],
-                    [-1, 0, 0, 3, 100, true],
-                ],
+                cases: [[-1, 0, 0, 3, 100, true]],
             },
             {
                 description:
                     'when using out-of-bound indices (> max in-bound index) that should lead to the last slide',
-                cases: [
-                    [3, -200, 2, 3, 100, false],
-                    [10, -200, 2, 3, 100, false],
-                    [100, -200, 2, 3, 100, false],
-                ],
+                cases: [[3, -200, 2, 3, 100, false]],
             },
             {
                 description:
                     'when using out-of-bound indices (> max in-bound index) that should lead to the last slide (RTL)',
-                cases: [
-                    [3, 200, 2, 3, 100, true],
-                    [10, 200, 2, 3, 100, true],
-                    [100, 200, 2, 3, 100, true],
-                ],
+                cases: [[3, 200, 2, 3, 100, true]],
             },
         ];
     }

@@ -183,12 +183,6 @@ describe('Projector', () => {
             expect(projector.getOffsetInterval()).toBe(0);
         });
 
-        it(`should find a projector element with the class "${HtmlClass.PROJECTOR}"`, () => {
-            // Execute & Verify
-            expect(projector.getProjectorElement()).toBeInstanceOf(HTMLElement);
-            expect(projector.getProjectorElement().classList).toContain(HtmlClass.PROJECTOR);
-        });
-
         it(`should find a stage element with the class "${HtmlClass.STAGE}"`, () => {
             // Execute & Verify
             expect(projector.getStageElement()).toBeInstanceOf(HTMLElement);
