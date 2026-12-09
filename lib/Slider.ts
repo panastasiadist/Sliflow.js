@@ -123,7 +123,7 @@ export default class Slider {
             }
         });
 
-        const projector = new Projector(runtime, bus);
+        const projector = new Projector(runtime, bus, scheduler);
 
         projector.setProjectionStrategy(new ProjectionStrategy(projector));
 
@@ -138,11 +138,17 @@ export default class Slider {
         this.teardownFunctions.unshift(() => {
             initializedPlugins.forEach((plugin) => plugin.destroy());
             projector.destroy();
+
+            // Apply the changes that restore the HTML elements right away, rather than in the next animation frame.
+            scheduler.flushSync();
         });
 
         // Switch to the slide defined by the initialSlideIndex configuration option, once the plugins are listening and
         // before the slider is shown as ready, so that no other slide is seen first.
         projector.switchInstantly(configuration.getValue('initialSlideIndex', 0));
+
+        // Apply the changes of the setup (e.g. the sizes of the slides) before the slider is shown as ready.
+        scheduler.flushSync();
 
         // Notify the bus that setup is complete and the slider is ready.
         bus.notify(BusEvent.SLIDER_READY);

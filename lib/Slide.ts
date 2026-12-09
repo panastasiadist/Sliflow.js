@@ -1,3 +1,5 @@
+import SchedulerInterface from './Interfaces/SchedulerInterface';
+
 /**
  * The Slide class encapsulates the behavior of a slide in the presentation. It allows for interaction with its
  * associated HTML element and provides relevant functionality.
@@ -27,6 +29,13 @@ export default class Slide {
     private isActive: boolean = false;
 
     /**
+     * The key of the scheduled changes of the slide's dimensions, so that only the last one is applied.
+     *
+     * @since 0.2.1
+     */
+    private readonly lengthKey = Symbol('length');
+
+    /**
      * Represents the translateX value of the slide's HTMLElement.
      *
      * @since 0.1.0
@@ -34,12 +43,23 @@ export default class Slide {
     private offset: number = 0;
 
     /**
+     * The key of the scheduled changes of the slide's offset, so that only the last one is applied.
+     *
+     * @since 0.2.1
+     */
+    private readonly offsetKey = Symbol('offset');
+
+    /**
      * Constructor for this class.
      *
      * @since 0.1.0
      * @param element - The HTML element representing the slide.
+     * @param scheduler - The scheduler that applies the changes to the HTML element (since 0.2.1).
      */
-    constructor(element: HTMLElement) {
+    constructor(
+        element: HTMLElement,
+        private readonly scheduler: SchedulerInterface,
+    ) {
         this.element = element;
     }
 
@@ -76,15 +96,24 @@ export default class Slide {
     }
 
     /**
-     * Removes the styles that have been set on the slide's HTML element.
+     * Removes the styles that have been set on the slide's HTML element. The slide is considered to be at no offset
+     * right away, while the styles are removed by the scheduler, in place of any change of them that is waiting.
      *
      * @since 0.2.1
      */
     reset(): void {
-        this.element.style.width = '';
-        this.element.style.height = '';
-        this.element.style.transform = '';
+        const { style } = this.element;
+
         this.offset = 0;
+
+        this.scheduler.scheduleWrite(() => {
+            style.width = '';
+            style.height = '';
+        }, this.lengthKey);
+
+        this.scheduler.scheduleWrite(() => {
+            style.transform = '';
+        }, this.offsetKey);
     }
 
     /**
@@ -116,7 +145,8 @@ export default class Slide {
     }
 
     /**
-     * Sets the width or height of the slide's HTML element.
+     * Sets the width or height of the slide's HTML element, which the scheduler changes in the next animation frame
+     * (since 0.2.1). Of the changes that wait for it, only the last one is applied.
      *
      * @since 0.1.0
      * @param amount - The value to set the width or height to.
@@ -124,14 +154,19 @@ export default class Slide {
      */
     setLength(amount: number, isWidth: boolean): void {
         const length = amount > 0 ? `${amount}px` : '';
+        const { style } = this.element;
 
-        this.element.style.width = isWidth ? length : '';
-        this.element.style.height = isWidth ? '' : length;
+        this.scheduler.scheduleWrite(() => {
+            style.width = isWidth ? length : '';
+            style.height = isWidth ? '' : length;
+        }, this.lengthKey);
     }
 
     /**
      * Sets the horizontal or vertical offset of the slide's HTML element.
-     * It modifies the 'transform' CSS property to translate the element by the specified amount of pixels.
+     * It modifies the 'transform' CSS property to translate the element by the specified amount of pixels, which the
+     * scheduler does in the next animation frame (since 0.2.1). Of the changes that wait for it, only the last one is
+     * applied.
      *
      * @since 0.1.0
      * @param offset - The amount of pixels to offset the slide by.
@@ -140,8 +175,13 @@ export default class Slide {
      */
     setOffset(offset: number, isX: boolean): void {
         if (offset !== this.offset) {
-            this.element.style.transform = isX ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+            const { style } = this.element;
+
             this.offset = offset;
+
+            this.scheduler.scheduleWrite(() => {
+                style.transform = isX ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+            }, this.offsetKey);
         }
     }
 }

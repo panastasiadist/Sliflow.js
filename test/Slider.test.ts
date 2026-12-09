@@ -3,6 +3,7 @@ import { describe, expect, it, beforeEach, jest, afterEach } from '@jest/globals
 import Slider from '../lib/Slider';
 import Runtime from '../lib/Runtime';
 import Scheduler from '../lib/Scheduler';
+import useManualAnimationFrames, { ManualAnimationFrames } from './__mocks__/manualAnimationFrames';
 import HtmlClass from '../lib/Enums/HtmlClass';
 import Projector from '../lib/Projector';
 import SimpleProjectionStrategy from '../lib/Strategies/SimpleProjectionStrategy';
@@ -295,6 +296,68 @@ describe('Slider', () => {
                 'Invalid configuration',
             );
             expect(getSliflowAttributes()).toEqual({});
+        });
+    });
+
+    describe('scheduled changes', () => {
+        const PROJECTOR_WIDTH = 300;
+        let animationFrames: ManualAnimationFrames;
+
+        function getSlideWidths() {
+            return Array.from(sliderElement.querySelectorAll<HTMLElement>(`.${HtmlClass.SLIDE}`)).map(
+                (slide) => slide.style.width,
+            );
+        }
+
+        beforeEach(() => {
+            // Setup
+            // Attach the element, as styles are only computed (and kept up to date) for elements within the document.
+            document.body.appendChild(sliderElement);
+            (sliderElement.querySelector(`.${HtmlClass.PROJECTOR}`) as HTMLElement).style.width =
+                `${PROJECTOR_WIDTH}px`;
+
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            animationFrames = useManualAnimationFrames();
+        });
+
+        afterEach(() => {
+            // Reset
+            jest.restoreAllMocks();
+            document.body.innerHTML = '';
+        });
+
+        it('should size the slides before the slider is ready, without waiting for an animation frame', () => {
+            // Setup
+            jest.spyOn(Projector.prototype, 'switchInstantly').mockImplementation(() => {});
+
+            // Execute
+            new Slider(sliderElement);
+
+            // Verify
+            expect(getSlideWidths()).toEqual(new Array(3).fill(`${PROJECTOR_WIDTH}px`));
+            expect(sliderElement.classList).toContain(HtmlClass.READY);
+        });
+
+        it('should restore the slides before destroying returns, without waiting for an animation frame', () => {
+            // Setup
+            const slider = new Slider(sliderElement);
+
+            // Execute
+            slider.destroy();
+
+            // Verify
+            expect(getSlideWidths()).toEqual(['', '', '']);
+        });
+
+        it('should have no animation frame requested once destroyed', () => {
+            // Setup
+            const slider = new Slider(sliderElement);
+
+            // Execute
+            slider.destroy();
+
+            // Verify
+            expect(animationFrames.getRequestedFrameCount()).toBe(0);
         });
     });
 

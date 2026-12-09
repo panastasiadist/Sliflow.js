@@ -25,7 +25,8 @@ export function createPluginMockBundle(
 ): PluginMockBundle {
     const bus = new Bus();
     const runtime = new Runtime(element, isRTL, isHorizontal);
-    const projector = new Projector(runtime, bus);
+    const scheduler = new Scheduler();
+    const projector = new Projector(runtime, bus, scheduler);
 
     (projector.getRuntime as jest.MockedFunction<() => RuntimeInterface>).mockReturnValue(runtime);
 
@@ -34,6 +35,6 @@ export function createPluginMockBundle(
         runtime,
         projector,
         configuration: new Configuration(element),
-        scheduler: new Scheduler(),
+        scheduler,
     };
 }

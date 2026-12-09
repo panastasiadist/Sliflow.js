@@ -3,6 +3,9 @@ import RuntimeInterface from '../lib/Interfaces/RuntimeInterface';
 import ProjectionStrategyInterface from '../lib/Interfaces/ProjectionStrategyInterface';
 import Slide from '../lib/Slide';
 import Projector from '../lib/Projector';
+import Scheduler from '../lib/Scheduler';
+import countStyleWrites from './__mocks__/countStyleWrites';
+import useManualAnimationFrames from './__mocks__/manualAnimationFrames';
 import Bus from './__mocks__/Bus';
 import Runtime from './__mocks__/Runtime';
 import setupRuntimeMock from './__mocks__/setupRuntimeMock';
@@ -75,7 +78,7 @@ describe('Projector', () => {
 
         mockRuntime = new Runtime(sliderElement, false, true);
         bus = new Bus();
-        projector = new Projector(mockRuntime, bus);
+        projector = new Projector(mockRuntime, bus, new Scheduler());
 
         projector.setProjectionStrategy(mockProjectionStrategy);
     });
@@ -93,7 +96,7 @@ describe('Projector', () => {
                 sliderElement.querySelector(className)?.remove();
 
                 // Execute & Verify
-                expect(() => new Projector(mockRuntime, new Bus())).toThrow();
+                expect(() => new Projector(mockRuntime, new Bus(), new Scheduler())).toThrow();
             },
         );
 
@@ -101,7 +104,7 @@ describe('Projector', () => {
             // Setup
             sliderElement.querySelector(`.${HtmlClass.STAGE}`)?.remove();
 
-            const projector2 = new Projector(mockRuntime, new Bus());
+            const projector2 = new Projector(mockRuntime, new Bus(), new Scheduler());
 
             // Execute & Verify
             expect(projector2.getStageElement()).toBe(projector2.getProjectorElement());
@@ -118,7 +121,7 @@ describe('Projector', () => {
             jest.clearAllMocks();
 
             // Execute
-            projector = new Projector(mockRuntime, new Bus());
+            projector = new Projector(mockRuntime, new Bus(), new Scheduler());
 
             // Verify
             testDimensions(isHorizontal);
@@ -672,6 +675,123 @@ describe('Projector', () => {
             // Verify
             expect(mockProjectionStrategy.switch).not.toHaveBeenCalled();
             requestFrame.mockRestore();
+        });
+    });
+
+    describe('scheduled changes', () => {
+        let runFrame: () => void;
+
+        beforeEach(() => {
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            ({ runFrame } = useManualAnimationFrames());
+        });
+
+        afterEach(() => {
+            // Reset
+            jest.restoreAllMocks();
+        });
+
+        it('should know the offset right away, but offset the projector element in the next frame', () => {
+            // Execute
+            projector.setOffset(-100);
+
+            // Verify
+            expect(projector.getCurrentOffset()).toBe(-100);
+            expect(projector.getProjectorElement().style.transform).toBe('');
+
+            runFrame();
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-100px)');
+        });
+
+        it('should offset the projector element once per frame, to the last offset', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(projector.getProjectorElement(), 'transform');
+
+            // Execute
+            projector.setOffset(-100);
+            projector.setOffset(-200);
+            projector.setOffset(-300);
+            runFrame();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-300px)');
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('should offset the projector element along the axis of the orientation as of when it was set', () => {
+            // Setup
+            setupRuntimeOperation(false, false);
+
+            // Execute
+            projector.setOffset(-100);
+            runFrame();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('translateY(-100px)');
+        });
+
+        it('should project from the offset that was set, even if it has not been applied yet', () => {
+            // Setup
+            const project = jest.fn();
+            projector.setProjectionStrategy({ ...mockProjectionStrategy, project });
+            projector.setOffset(-100);
+
+            // Execute
+            projector.project(-50, true);
+
+            // Verify
+            expect(project).toHaveBeenCalledWith(-150);
+        });
+
+        it('should apply the offset before returning when realigning', () => {
+            // Setup
+            projector.switchInstantly(1);
+
+            // Execute
+            projector.realign();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-600px)');
+        });
+
+        it('should apply the offset before returning when switching instantly', () => {
+            // Setup
+            (mockProjectionStrategy.switch as jest.Mock).mockImplementationOnce(() => projector.setOffset(-600));
+
+            // Execute
+            projector.switchInstantly(1);
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-600px)');
+        });
+
+        it('should apply the offset of a switch in the same frame as its move step', () => {
+            // Setup
+            (mockProjectionStrategy.switch as jest.Mock).mockImplementationOnce(() => projector.setOffset(-600));
+
+            // Execute
+            projector.switch(1);
+            runFrame();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('');
+
+            runFrame();
+            expect(projector.getProjectorElement().style.transform).toBe('translateX(-600px)');
+        });
+
+        it('should apply no offset that was set before it was destroyed', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(projector.getProjectorElement(), 'transform');
+            projector.setOffset(-100);
+
+            // Execute
+            projector.destroy();
+            runFrame();
+
+            // Verify
+            expect(projector.getProjectorElement().style.transform).toBe('');
+            expect(getWriteCount()).toBe(1);
         });
     });
 });

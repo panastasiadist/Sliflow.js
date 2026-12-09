@@ -1,20 +1,14 @@
 import { describe, expect, it, jest, beforeEach, afterEach } from '@jest/globals';
 import Scheduler from '../lib/Scheduler';
+import useManualAnimationFrames, { ManualAnimationFrames } from './__mocks__/manualAnimationFrames';
 
 describe('Scheduler', () => {
     let scheduler: Scheduler;
     let log: string[];
-    let frameCallbacks: Map<number, FrameRequestCallback>;
-    let nextFrameId: number;
-    let requestAnimationFrameSpy: jest.SpiedFunction<typeof window.requestAnimationFrame>;
-    let cancelAnimationFrameSpy: jest.SpiedFunction<typeof window.cancelAnimationFrame>;
-
-    // Runs the animation frame callbacks that have been requested so far, like the browser does when a frame starts.
-    function runFrame() {
-        const callbacks = Array.from(frameCallbacks.values());
-        frameCallbacks.clear();
-        callbacks.forEach((callback) => callback(0));
-    }
+    let requestAnimationFrameSpy: ManualAnimationFrames['requestAnimationFrameSpy'];
+    let cancelAnimationFrameSpy: ManualAnimationFrames['cancelAnimationFrameSpy'];
+    let getRequestedFrameCount: ManualAnimationFrames['getRequestedFrameCount'];
+    let runFrame: ManualAnimationFrames['runFrame'];
 
     function logger(entry: string) {
         return () => log.push(entry);
@@ -23,18 +17,10 @@ describe('Scheduler', () => {
     beforeEach(() => {
         // Setup
         log = [];
-        frameCallbacks = new Map();
-        nextFrameId = 1;
 
         // The test environment runs animation frames immediately, whereas these tests control them.
-        requestAnimationFrameSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-            frameCallbacks.set(nextFrameId, callback);
-            return nextFrameId++;
-        });
-
-        cancelAnimationFrameSpy = jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
-            frameCallbacks.delete(id);
-        });
+        ({ requestAnimationFrameSpy, cancelAnimationFrameSpy, getRequestedFrameCount, runFrame } =
+            useManualAnimationFrames());
 
         scheduler = new Scheduler();
     });
@@ -178,7 +164,7 @@ describe('Scheduler', () => {
             // Verify
             expect(log).toEqual(['a', 'b', 'a1']);
             expect(requestAnimationFrameSpy).toHaveBeenCalledTimes(1);
-            expect(frameCallbacks.size).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
 
         it('should run all the tasks even when many of them keep scheduling tasks', () => {
@@ -300,11 +286,11 @@ describe('Scheduler', () => {
             // Execute & Verify
             runFrame();
             expect(log).toEqual(['a']);
-            expect(frameCallbacks.size).toBe(1);
+            expect(getRequestedFrameCount()).toBe(1);
 
             runFrame();
             expect(log).toEqual(['a', 'deferred']);
-            expect(frameCallbacks.size).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
 
         it('should keep steps one frame apart when each step defers the next one', () => {
@@ -401,7 +387,7 @@ describe('Scheduler', () => {
 
             // Verify
             expect(cancelAnimationFrameSpy).toHaveBeenCalledTimes(1);
-            expect(frameCallbacks.size).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
 
         it('should request a new animation frame for tasks scheduled after it', () => {
@@ -441,7 +427,7 @@ describe('Scheduler', () => {
             scheduler.flushSync();
 
             // Verify
-            expect(frameCallbacks.size).toBe(1);
+            expect(getRequestedFrameCount()).toBe(1);
         });
 
         it('should not run the other pending tasks from within a running task', () => {
@@ -502,7 +488,7 @@ describe('Scheduler', () => {
             scheduler.destroy();
 
             // Verify
-            expect(frameCallbacks.size).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
 
         it('should ignore the tasks scheduled afterwards', () => {

@@ -6,6 +6,7 @@ import BusInterface from './Interfaces/BusInterface';
 import RuntimeInterface from './Interfaces/RuntimeInterface';
 import executeUIFunctions from './Utilities/executeUIFunctions';
 import ProjectorInterface from './Interfaces/ProjectorInterface';
+import SchedulerInterface from './Interfaces/SchedulerInterface';
 import ProjectionStrategyInterface from './Interfaces/ProjectionStrategyInterface';
 
 /**
@@ -74,11 +75,14 @@ export default class Projector implements ProjectorInterface {
      *
      * @param runtime - An instance of RuntimeInterface.
      * @param bus - An instance of BusInterface.
+     * @param scheduler - An instance of SchedulerInterface, which applies the changes to the HTML elements (since
+     * 0.2.1).
      * @throws Error if a projector element is not found in the provided slider element.
      */
     constructor(
         private readonly runtime: RuntimeInterface,
         private readonly bus: BusInterface,
+        private readonly scheduler: SchedulerInterface,
     ) {
         const projectorElement = runtime.getSliderElement().querySelector('.sliflow-projector') as HTMLElement | null;
 
@@ -101,8 +105,16 @@ export default class Projector implements ProjectorInterface {
     }
 
     destroy(): void {
+        const { style } = this.projectorElement;
+
         this.isDestroyed = true;
-        this.projectorElement.style.transform = '';
+
+        // Take the place of any offset that waits to be applied, so that none is applied once the projector is
+        // destroyed.
+        this.scheduler.scheduleWrite(() => {
+            style.transform = '';
+        }, this.projectorElement);
+
         this.slides.forEach((slide) => slide.reset());
     }
 
@@ -191,10 +203,15 @@ export default class Projector implements ProjectorInterface {
     }
 
     setOffset(offset: number): void {
+        const { style } = this.projectorElement;
+        const isHorizontal = this.getRuntime().getIsHorizontal();
+
         this.currentOffset = offset;
-        this.projectorElement.style.transform = this.getRuntime().getIsHorizontal()
-            ? `translateX(${offset}px)`
-            : `translateY(${offset}px)`;
+
+        // Of the offsets that are set within a frame, only the last one needs to be applied.
+        this.scheduler.scheduleWrite(() => {
+            style.transform = isHorizontal ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+        }, this.projectorElement);
     }
 
     setProjectionStrategy(projectionStrategy: ProjectionStrategyInterface): void {
@@ -212,7 +229,7 @@ export default class Projector implements ProjectorInterface {
 
         this.stageElement.querySelectorAll('.sliflow-slide').forEach((element) => {
             const slide = map.get(element as HTMLElement);
-            slides.push(slide || new Slide(element as HTMLElement));
+            slides.push(slide || new Slide(element as HTMLElement, this.scheduler));
         });
 
         this.slides = slides;
@@ -240,7 +257,12 @@ export default class Projector implements ProjectorInterface {
 
         const steps = [
             () => this.startTransition(),
-            () => this.projectionStrategy.switch(targetIndex),
+            () => {
+                this.projectionStrategy.switch(targetIndex);
+
+                // Apply the changes of the switch in this frame, instead of in the next one.
+                this.scheduler.flushSync();
+            },
             () => this.finishTransition(),
         ];
 
@@ -314,6 +336,10 @@ export default class Projector implements ProjectorInterface {
         style.setProperty('transition', 'none', 'important');
 
         change();
+
+        // Apply the changes that the scheduler holds back (e.g. the offset that the change has set), so that they take
+        // place while transitions are disabled.
+        this.scheduler.flushSync();
 
         // Have the browser compute the projector element's style, so that the new transform is applied while
         // transitions are disabled. Otherwise, the style change would only be evaluated after the original transition

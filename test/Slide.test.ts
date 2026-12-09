@@ -1,5 +1,8 @@
-import { describe, expect, it, beforeEach, jest } from '@jest/globals';
+import { describe, expect, it, beforeEach, afterEach, jest } from '@jest/globals';
 import Slide from '../lib/Slide';
+import Scheduler from '../lib/Scheduler';
+import countStyleWrites from './__mocks__/countStyleWrites';
+import useManualAnimationFrames from './__mocks__/manualAnimationFrames';
 
 describe('Slide', () => {
     let slide: Slide;
@@ -11,7 +14,7 @@ describe('Slide', () => {
 
         // Setup
         element = document.createElement('div');
-        slide = new Slide(element);
+        slide = new Slide(element, new Scheduler());
     });
 
     it('getElement returns the HTML element of the slide', () => {
@@ -126,5 +129,142 @@ describe('Slide', () => {
 
         slide.setOffset(300, true);
         expect(element.style.transform).toBe('translateX(300px)');
+    });
+
+    describe('scheduled changes', () => {
+        let runFrame: () => void;
+
+        beforeEach(() => {
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            ({ runFrame } = useManualAnimationFrames());
+        });
+
+        afterEach(() => {
+            // Reset
+            jest.restoreAllMocks();
+        });
+
+        it('setLength changes the dimension of the HTML element in the next frame', () => {
+            // Execute
+            slide.setLength(300, true);
+
+            // Verify
+            expect(element.style.width).toBe('');
+
+            runFrame();
+            expect(element.style.width).toBe('300px');
+        });
+
+        it('setLength changes the dimension of the HTML element once per frame, to the last length', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(element, 'width');
+
+            // Execute
+            slide.setLength(100, true);
+            slide.setLength(200, true);
+            slide.setLength(300, true);
+            runFrame();
+
+            // Verify
+            expect(element.style.width).toBe('300px');
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('setOffset changes the offset of the HTML element in the next frame', () => {
+            // Execute
+            slide.setOffset(300, true);
+
+            // Verify
+            expect(element.style.transform).toBe('');
+
+            runFrame();
+            expect(element.style.transform).toBe('translateX(300px)');
+        });
+
+        it('setOffset changes the offset of the HTML element once per frame, to the last offset', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(element, 'transform');
+
+            // Execute
+            slide.setOffset(100, true);
+            slide.setOffset(200, true);
+            slide.setOffset(300, false);
+            runFrame();
+
+            // Verify
+            expect(element.style.transform).toBe('translateY(300px)');
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('setOffset changes nothing when the slide is already offset by the given amount', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(element, 'transform');
+            slide.setOffset(300, true);
+            runFrame();
+
+            // Execute
+            slide.setOffset(300, true);
+            runFrame();
+
+            // Verify
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('setLength and setOffset both take effect when called within the same frame', () => {
+            // Execute
+            slide.setLength(300, true);
+            slide.setOffset(600, true);
+            runFrame();
+
+            // Verify
+            expect(element.style.width).toBe('300px');
+            expect(element.style.transform).toBe('translateX(600px)');
+        });
+
+        it('reset removes the styles from the HTML element in the next frame', () => {
+            // Setup
+            slide.setLength(100, true);
+            slide.setOffset(300, true);
+            runFrame();
+
+            // Execute
+            slide.reset();
+
+            // Verify
+            expect(element.style.transform).toBe('translateX(300px)');
+
+            runFrame();
+            expect(element.getAttribute('style')).toBe('');
+        });
+
+        it('reset takes the place of the changes that are still waiting for the next frame', () => {
+            // Setup
+            const getWriteCount = countStyleWrites(element, 'transform');
+            slide.setLength(100, true);
+            slide.setOffset(300, true);
+
+            // Execute
+            slide.reset();
+            runFrame();
+
+            // Verify
+            expect(element.style.cssText).toBe('');
+            expect(getWriteCount()).toBe(1);
+        });
+
+        it('reset allows the same offset to be set again, in the next frame', () => {
+            // Setup
+            slide.setOffset(300, true);
+            runFrame();
+            slide.reset();
+            runFrame();
+
+            // Execute
+            slide.setOffset(300, true);
+            runFrame();
+
+            // Verify
+            expect(element.style.transform).toBe('translateX(300px)');
+        });
     });
 });
