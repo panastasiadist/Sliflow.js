@@ -4,6 +4,7 @@ export interface ManualAnimationFrames {
     cancelAnimationFrameSpy: jest.SpiedFunction<typeof window.cancelAnimationFrame>;
     getRequestedFrameCount: () => number;
     requestAnimationFrameSpy: jest.SpiedFunction<typeof window.requestAnimationFrame>;
+    restore: () => void;
     runFrame: () => void;
 }
 
@@ -30,6 +31,12 @@ export default function useManualAnimationFrames(): ManualAnimationFrames {
         cancelAnimationFrameSpy,
         requestAnimationFrameSpy,
         getRequestedFrameCount: () => frameCallbacks.size,
+
+        // Restores the animation frames of the test environment, without resetting any other mock.
+        restore: () => {
+            requestAnimationFrameSpy.mockRestore();
+            cancelAnimationFrameSpy.mockRestore();
+        },
 
         // Runs the animation frame callbacks requested so far, like the browser does when a frame starts.
         runFrame: () => {

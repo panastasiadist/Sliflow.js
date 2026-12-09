@@ -153,6 +153,10 @@ export default class SlideRefreshPlugin extends PluginBase {
 
         this.projector.setDimensions();
 
+        // Apply the new dimensions before the browser repaints, as this may take place in a callback of an observer,
+        // after the animation frame callbacks of the frame have run. The switch below still takes place in a frame.
+        this.scheduler.flushSync();
+
         let index = this.projector.getSlides().findIndex((slide) => slide.getIsCurrent());
 
         // It's possible that index equals -1 when no "current" slide is found among the active slides. For instance,

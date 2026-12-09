@@ -106,13 +106,19 @@ export default class SwipePlugin extends PluginBase {
             // Forget any gesture in progress, as its end will no longer be received.
             this.startPosition = null;
             this.lastPosition = null;
-            this.sliderElement.classList.remove(HtmlClass.SWIPING);
-            element.style.touchAction = touchAction || '';
+
+            // Scheduled after any change that is still waiting, so that none of them is applied after the cleanup.
+            this.scheduler.scheduleWrite(() => {
+                this.sliderElement.classList.remove(HtmlClass.SWIPING);
+                element.style.touchAction = touchAction || '';
+            });
         });
 
         // Have the browser leave touch gestures along the swipe axis to the slider, while still handling the ones along
         // the other axis (e.g. scrolling the page) and zooming.
-        element.style.touchAction = isHorizontal ? 'pan-y pinch-zoom' : 'pan-x pinch-zoom';
+        this.scheduler.scheduleWrite(() => {
+            element.style.touchAction = isHorizontal ? 'pan-y pinch-zoom' : 'pan-x pinch-zoom';
+        });
 
         this.registerEventHandler(
             'touchstart',
@@ -188,7 +194,7 @@ export default class SwipePlugin extends PluginBase {
 
         this.startPosition = null;
         this.lastPosition = null;
-        this.sliderElement.classList.remove(HtmlClass.SWIPING);
+        this.scheduler.scheduleWrite(() => this.sliderElement.classList.remove(HtmlClass.SWIPING));
         this.projector.finishTransition();
         this.bus.notify(BusEvent.SWIPING_FINISHED);
     }
@@ -260,7 +266,7 @@ export default class SwipePlugin extends PluginBase {
         this.startPosition = position;
         this.lastPosition = position;
         this.rtlCoefficient = this.runtime.getDirectionCoefficient() * -1;
-        this.sliderElement.classList.add(HtmlClass.SWIPING);
+        this.scheduler.scheduleWrite(() => this.sliderElement.classList.add(HtmlClass.SWIPING));
 
         if (!isGestureInProgress) {
             this.hasMovedSlides = false;

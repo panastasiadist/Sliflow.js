@@ -357,6 +357,33 @@ describe('SlideRefreshPlugin', () => {
             expect(mockBundle.projector.switch).toHaveBeenCalledWith(1);
         });
 
+        it('should apply the changes of the new slide dimensions before it switches slide', () => {
+            // Setup
+            setupSlides(1, true, 0);
+            initPlugin();
+            setupSlides(1, true, -1, 'prepend');
+
+            const flushSync = jest.spyOn(mockBundle.scheduler, 'flushSync');
+
+            try {
+                // Execute
+                fireResizeObserverCallbacks(document.documentElement, 500, 500);
+
+                // Verify
+                const getCallOrder = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+
+                expect(flushSync).toHaveBeenCalledTimes(1);
+                expect(getCallOrder(mockBundle.projector.setDimensions as jest.Mock)).toBeLessThan(
+                    getCallOrder(flushSync as unknown as jest.Mock),
+                );
+                expect(getCallOrder(flushSync as unknown as jest.Mock)).toBeLessThan(
+                    getCallOrder(mockBundle.projector.switch as jest.Mock),
+                );
+            } finally {
+                flushSync.mockRestore();
+            }
+        });
+
         it('should not switch slide on resize if the active slides have not changed', () => {
             // Setup
             setupSlides(2, true, 0);

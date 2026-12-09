@@ -111,17 +111,22 @@ export default class Slider {
 
             if (value !== null) {
                 const previousValue = element.getAttribute(attribute);
-                element.setAttribute(attribute, value);
+                scheduler.scheduleWrite(() => element.setAttribute(attribute, value));
 
                 this.teardownFunctions.push(() => {
-                    if (previousValue === null) {
-                        element.removeAttribute(attribute);
-                    } else {
-                        element.setAttribute(attribute, previousValue);
-                    }
+                    scheduler.scheduleWrite(() => {
+                        if (previousValue === null) {
+                            element.removeAttribute(attribute);
+                        } else {
+                            element.setAttribute(attribute, previousValue);
+                        }
+                    });
                 });
             }
         });
+
+        // Apply the attributes before the creation of the projector, which measures the layout.
+        scheduler.flushSync();
 
         const projector = new Projector(runtime, bus, scheduler);
 
@@ -138,9 +143,12 @@ export default class Slider {
         this.teardownFunctions.unshift(() => {
             initializedPlugins.forEach((plugin) => plugin.destroy());
             projector.destroy();
+        });
 
-            // Apply the changes that restore the HTML elements right away, rather than in the next animation frame, and
-            // then stop the scheduler, so that nothing waiting for a later frame (e.g. a step of a switch) runs.
+        // The scheduler is stopped last, once the teardown functions have scheduled the changes that restore the HTML
+        // elements. These are applied right away, rather than in the next animation frame, and nothing waiting for a
+        // later frame (e.g. a step of a switch) runs.
+        this.teardownFunctions.push(() => {
             scheduler.flushSync();
             scheduler.destroy();
         });
@@ -154,6 +162,9 @@ export default class Slider {
 
         // Notify the bus that setup is complete and the slider is ready.
         bus.notify(BusEvent.SLIDER_READY);
+
+        // Apply the changes of the plugins that follow from it (e.g. the ready class) before returning.
+        scheduler.flushSync();
     }
 
     /**

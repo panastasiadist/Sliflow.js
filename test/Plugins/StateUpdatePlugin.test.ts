@@ -347,17 +347,20 @@ describe('StateUpdatePlugin', () => {
     });
 
     describe('scheduled changes', () => {
-        let animationFrames: ManualAnimationFrames;
+        let runFrame: ManualAnimationFrames['runFrame'];
+        let restoreAnimationFrames: ManualAnimationFrames['restore'];
 
         beforeEach(() => {
             // The test environment runs animation frames immediately, whereas these tests control them.
-            animationFrames = useManualAnimationFrames();
+            ({ runFrame, restore: restoreAnimationFrames } = useManualAnimationFrames());
         });
 
         afterEach(() => {
             // Reset
-            animationFrames.requestAnimationFrameSpy.mockRestore();
-            animationFrames.cancelAnimationFrameSpy.mockRestore();
+            // Run any frame that is still requested, as the scheduler is shared by the tests and would otherwise wait
+            // for it forever.
+            runFrame();
+            restoreAnimationFrames();
         });
 
         it('should change the position, first, last, start and end classes in the next frame', () => {
@@ -371,7 +374,7 @@ describe('StateUpdatePlugin', () => {
             expect(getClasses(slide.getElement())).toEqual([]);
             expect(getClasses(sliderElement)).toEqual([]);
 
-            animationFrames.runFrame();
+            runFrame();
             expect(getClasses(slide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.FIRST, HtmlClass.LAST].sort());
             expect(getClasses(sliderElement)).toEqual([HtmlClass.END, HtmlClass.START].sort());
         });
@@ -381,7 +384,7 @@ describe('StateUpdatePlugin', () => {
             addSlide();
             addSlide();
             setCurrentSlide(0);
-            animationFrames.runFrame();
+            runFrame();
 
             const htmlBeforeUpdate = sliderElement.outerHTML;
             const htmlWhenReading: string[] = [];
@@ -395,7 +398,7 @@ describe('StateUpdatePlugin', () => {
             try {
                 // Execute
                 setCurrentSlide(1);
-                animationFrames.runFrame();
+                runFrame();
 
                 // Verify
                 expect(htmlWhenReading.length).toBeGreaterThan(0);
@@ -419,7 +422,7 @@ describe('StateUpdatePlugin', () => {
                 // Verify
                 expect(getComputedStyleSpy).toHaveBeenCalledTimes(2);
 
-                animationFrames.runFrame();
+                runFrame();
                 expect(getComputedStyleSpy).toHaveBeenCalledTimes(2);
             } finally {
                 getComputedStyleSpy.mockRestore();
@@ -436,13 +439,49 @@ describe('StateUpdatePlugin', () => {
             setCurrentSlide(0);
             setCurrentSlide(1);
             setCurrentSlide(2);
-            animationFrames.runFrame();
+            runFrame();
 
             // Verify
             expect(getClasses(firstSlide.getElement())).toEqual(['sliflow-current-p2', HtmlClass.FIRST]);
             expect(getClasses(secondSlide.getElement())).toEqual(['sliflow-current-p1']);
             expect(getClasses(thirdSlide.getElement())).toEqual([HtmlClass.CURRENT, HtmlClass.LAST].sort());
             expect(getClasses(sliderElement)).toEqual([HtmlClass.END]);
+        });
+
+        it('should add the ready class in the next frame', () => {
+            // Execute
+            mockBundle.bus.notify(BusEvent.SLIDER_READY);
+
+            // Verify
+            expect(getClasses(sliderElement)).toEqual([]);
+
+            runFrame();
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.READY]);
+        });
+
+        it('should add and remove the transitioning class in the frames of the changes', () => {
+            // Execute & Verify
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            expect(getClasses(sliderElement)).toEqual([]);
+
+            runFrame();
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.TRANSITIONING]);
+
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+            expect(getClasses(sliderElement)).toEqual([HtmlClass.TRANSITIONING]);
+
+            runFrame();
+            expect(getClasses(sliderElement)).toEqual([]);
+        });
+
+        it('should end up without the transitioning class when a transition starts and finishes in a frame', () => {
+            // Execute
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_FINISHED);
+            runFrame();
+
+            // Verify
+            expect(getClasses(sliderElement)).toEqual([]);
         });
 
         it('should not add any class once destroyed, through an update that was still waiting', () => {
@@ -459,11 +498,13 @@ describe('StateUpdatePlugin', () => {
 
             const slide = addSlide();
 
+            mockBundle.bus.notify(BusEvent.SLIDER_READY);
+            mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
             setCurrentSlide(0);
 
             // Execute
             plugin.destroy();
-            animationFrames.runFrame();
+            runFrame();
 
             // Verify
             expect(getClasses(slide.getElement())).toEqual([]);

@@ -302,7 +302,8 @@ describe('Slider', () => {
 
     describe('scheduled changes', () => {
         const PROJECTOR_WIDTH = 300;
-        let animationFrames: ManualAnimationFrames;
+        let getRequestedFrameCount: ManualAnimationFrames['getRequestedFrameCount'];
+        let runFrame: ManualAnimationFrames['runFrame'];
 
         function getSlideWidths() {
             return Array.from(sliderElement.querySelectorAll<HTMLElement>(`.${HtmlClass.SLIDE}`)).map(
@@ -318,7 +319,7 @@ describe('Slider', () => {
                 `${PROJECTOR_WIDTH}px`;
 
             // The test environment runs animation frames immediately, whereas these tests control them.
-            animationFrames = useManualAnimationFrames();
+            ({ getRequestedFrameCount, runFrame } = useManualAnimationFrames());
         });
 
         afterEach(() => {
@@ -337,6 +338,53 @@ describe('Slider', () => {
             // Verify
             expect(getSlideWidths()).toEqual(new Array(3).fill(`${PROJECTOR_WIDTH}px`));
             expect(sliderElement.classList).toContain(HtmlClass.READY);
+        });
+
+        it('should set the layout attributes before the slides are first measured, without waiting for a frame', () => {
+            // Setup
+            let attributesOnMeasurement: string | null = null;
+
+            jest.spyOn(Projector.prototype, 'setDimensions').mockImplementationOnce(() => {
+                attributesOnMeasurement = sliderElement.getAttribute('data-sliflow-orientation-mode');
+            });
+
+            // Execute
+            new Slider(sliderElement, { orientationMode: 'vertical' });
+
+            // Verify
+            expect(attributesOnMeasurement).toBe('vertical');
+        });
+
+        it('should show the slider as ready before the constructor returns, without waiting for a frame', () => {
+            // Execute
+            new Slider(sliderElement);
+
+            // Verify
+            expect(sliderElement.classList).toContain(HtmlClass.READY);
+        });
+
+        it('should restore the layout attributes before destroying returns, without waiting for a frame', () => {
+            // Setup
+            sliderElement.setAttribute('data-sliflow-orientation-mode', 'vertical');
+            const slider = new Slider(sliderElement, { orientationMode: 'horizontal', replayStrategy: 'loop' });
+
+            // Execute
+            slider.destroy();
+
+            // Verify
+            expect(sliderElement.getAttribute('data-sliflow-orientation-mode')).toBe('vertical');
+            expect(sliderElement.hasAttribute('data-sliflow-replay-strategy')).toBe(false);
+        });
+
+        it('should restore the classes of the plugins before destroying returns, without waiting for a frame', () => {
+            // Setup
+            const slider = new Slider(sliderElement);
+
+            // Execute
+            slider.destroy();
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.READY);
         });
 
         it('should restore the slides before destroying returns, without waiting for an animation frame', () => {
@@ -358,7 +406,7 @@ describe('Slider', () => {
             slider.destroy();
 
             // Verify
-            expect(animationFrames.getRequestedFrameCount()).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
 
         it('should run no change that was scheduled for a later frame, once destroyed', () => {
@@ -371,12 +419,12 @@ describe('Slider', () => {
 
             // Execute
             slider.destroy();
-            animationFrames.runFrame();
-            animationFrames.runFrame();
+            runFrame();
+            runFrame();
 
             // Verify
             expect(task).not.toHaveBeenCalled();
-            expect(animationFrames.getRequestedFrameCount()).toBe(0);
+            expect(getRequestedFrameCount()).toBe(0);
         });
     });
 

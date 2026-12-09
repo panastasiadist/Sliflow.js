@@ -59,9 +59,15 @@ export default class StateUpdatePlugin extends PluginBase {
         const element = this.runtime.getSliderElement();
 
         const listeners: [BusEvent, () => void][] = [
-            [BusEvent.TRANSITIONING_STARTED, () => element.classList.add(HtmlClass.TRANSITIONING)],
-            [BusEvent.TRANSITIONING_FINISHED, () => element.classList.remove(HtmlClass.TRANSITIONING)],
-            [BusEvent.SLIDER_READY, () => element.classList.add(HtmlClass.READY)],
+            [
+                BusEvent.TRANSITIONING_STARTED,
+                () => this.scheduler.scheduleWrite(() => element.classList.add(HtmlClass.TRANSITIONING)),
+            ],
+            [
+                BusEvent.TRANSITIONING_FINISHED,
+                () => this.scheduler.scheduleWrite(() => element.classList.remove(HtmlClass.TRANSITIONING)),
+            ],
+            [BusEvent.SLIDER_READY, () => this.scheduler.scheduleWrite(() => element.classList.add(HtmlClass.READY))],
             [BusEvent.CURRENT_SLIDE_SET, () => this.handleCurrentSlideSetEvent()],
         ];
 

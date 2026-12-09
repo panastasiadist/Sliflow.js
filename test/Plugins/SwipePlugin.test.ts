@@ -4,6 +4,7 @@ import { createPluginMockBundle, PluginMockBundle } from '../__mocks__/createPlu
 import setupRuntimeMock from '../__mocks__/setupRuntimeMock';
 import HtmlClass from '../../lib/Enums/HtmlClass';
 import BusEvent from '../../lib/Enums/BusEvent';
+import useManualAnimationFrames, { ManualAnimationFrames } from '../__mocks__/manualAnimationFrames';
 
 describe('SwipePlugin', () => {
     let plugin: SwipePlugin;
@@ -802,6 +803,97 @@ describe('SwipePlugin', () => {
 
             // Execute & Verify
             expect(() => plugin.destroy()).not.toThrow();
+        });
+    });
+
+    describe('scheduled changes', () => {
+        let runFrame: ManualAnimationFrames['runFrame'];
+        let restoreAnimationFrames: ManualAnimationFrames['restore'];
+
+        beforeEach(() => {
+            // The test environment runs animation frames immediately, whereas these tests control them.
+            ({ runFrame, restore: restoreAnimationFrames } = useManualAnimationFrames());
+            setupRuntime(false, true);
+            mockConfig({ swipe: 'true' });
+        });
+
+        afterEach(() => {
+            // Reset
+            // Run any frame that is still requested, as the scheduler is shared by the tests and would otherwise wait
+            // for it forever.
+            runFrame();
+            restoreAnimationFrames();
+        });
+
+        it('should leave touch gestures along the swipe axis to the slider in the next frame', () => {
+            // Execute
+            plugin.init();
+
+            // Verify
+            expect(projectorElement.style.touchAction).toBeFalsy();
+
+            runFrame();
+            expect(projectorElement.style.touchAction).toBe('pan-y pinch-zoom');
+        });
+
+        it('should add the swiping class in the frame after a gesture starts, and remove it likewise', () => {
+            // Setup
+            plugin.init();
+            runFrame();
+
+            // Execute & Verify
+            projectorElement.dispatchEvent(new MouseEvent('mousedown', { clientX: 100 }));
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+
+            runFrame();
+            expect(sliderElement.classList).toContain(HtmlClass.SWIPING);
+
+            projectorElement.dispatchEvent(new MouseEvent('mouseup'));
+            expect(sliderElement.classList).toContain(HtmlClass.SWIPING);
+
+            runFrame();
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+        });
+
+        it('should end up without the swiping class when a gesture starts and ends within a frame', () => {
+            // Setup
+            plugin.init();
+            runFrame();
+
+            // Execute
+            projectorElement.dispatchEvent(new MouseEvent('mousedown', { clientX: 100 }));
+            projectorElement.dispatchEvent(new MouseEvent('mouseup'));
+            runFrame();
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
+        });
+
+        it('should restore the touch action in the next frame once destroyed, even if it is still waiting', () => {
+            // Setup
+            projectorElement.style.touchAction = 'none';
+            plugin.init();
+
+            // Execute
+            plugin.destroy();
+
+            // Verify
+            runFrame();
+            expect(projectorElement.style.touchAction).toBe('none');
+        });
+
+        it('should remove the swiping class in the next frame once destroyed, even if it is still waiting', () => {
+            // Setup
+            plugin.init();
+            runFrame();
+            projectorElement.dispatchEvent(new MouseEvent('mousedown', { clientX: 100 }));
+
+            // Execute
+            plugin.destroy();
+            runFrame();
+
+            // Verify
+            expect(sliderElement.classList).not.toContain(HtmlClass.SWIPING);
         });
     });
 });
