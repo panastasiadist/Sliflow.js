@@ -5,8 +5,14 @@ export default defineConfig({
     title: 'Sliflow.js',
     description: 'An effortless, declarative means of building content sliders, driven by HTML and CSS',
     base: '/Sliflow.js/',
+    head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/Sliflow.js/favicon.svg' }]],
     themeConfig: {
         // https://vitepress.dev/reference/default-theme-config
+        logo: {
+            light: '/logo.svg',
+            dark: '/logo-dark.svg',
+            alt: '',
+        },
         nav: [
             {
                 text: 'Home',

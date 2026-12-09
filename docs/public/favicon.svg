@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sliflow.js</title>
+  <!-- At favicon sizes the strip would be under 2px wide, so only the projector and the active slide are drawn. -->
+  <style>
+    .frame { stroke: #c2410c; }
+    .slide { fill: #f97316; }
+    @media (prefers-color-scheme: dark) {
+      .frame { stroke: #fb923c; }
+      .slide { fill: #fed7aa; }
+    }
+  </style>
+  <rect class="frame" x="5" y="5" width="54" height="54" rx="13" fill="none" stroke-width="7"/>
+  <rect class="slide" x="15" y="15" width="34" height="34" rx="4" />
+</svg>

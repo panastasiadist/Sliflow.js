@@ -7,7 +7,8 @@ hero:
   text: "Adaptive content slider, driven by HTML and CSS"
   tagline: Configure it with HTML attributes, style it with state classes, and let it adapt to the rest of your website.
   image:
-    src: /logo.png
+    light: /logo.svg
+    dark: /logo-dark.svg
     alt: Sliflow.js
   actions:
     - theme: brand

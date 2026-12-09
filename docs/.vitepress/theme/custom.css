@@ -6,17 +6,17 @@
     --vp-code-font-size: 14px;
     --docs-prose-line-height: 2;
     --vp-code-line-height: var(--docs-prose-line-height);
-    --vp-home-hero-name-color: #00873d;
-    --vp-c-brand-1: #00873d;
-    --vp-button-brand-bg: #00873d;
-    --vp-button-brand-hover-bg: #007736;
+    --vp-home-hero-name-color: #c2410c;
+    --vp-c-brand-1: #c2410c;
+    --vp-button-brand-bg: #c2410c;
+    --vp-button-brand-hover-bg: #9a3412;
 }
 
-/* The green above has a contrast ratio of about 3.7:1 against the dark background, so lighten it there. */
+/* The orange above has a contrast ratio of about 3.3:1 against the dark background, so lighten it there. */
 .dark {
-    --vp-home-hero-name-color: #3ecf7a;
-    --vp-c-brand-1: #3ecf7a;
-    --vp-c-brand-2: #5fdc92;
+    --vp-home-hero-name-color: #fb923c;
+    --vp-c-brand-1: #fb923c;
+    --vp-c-brand-2: #fdba74;
 }
 
 body {

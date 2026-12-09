@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64">
+  <title>Sliflow.js</title>
+  <defs>
+    <!-- Hides the strip where it passes behind the projector, leaving a clear gap around the frame. -->
+    <mask id="strip-mask">
+      <rect width="120" height="64" fill="#fff"/>
+      <rect x="32.5" y="4.5" width="55" height="55" rx="17.5" fill="#000"/>
+    </mask>
+  </defs>
+  <!-- The strip: slides one pitch (27 + 6) apart, fading with their distance from the active slide. -->
+  <g mask="url(#strip-mask)">
+    <rect x="-19.5" y="18.5" width="27" height="27" rx="3.5" fill="#4f2a16"/>
+    <rect x="13.5" y="18.5" width="27" height="27" rx="3.5" fill="#7c3a14"/>
+    <rect x="79.5" y="18.5" width="27" height="27" rx="3.5" fill="#7c3a14"/>
+    <rect x="112.5" y="18.5" width="27" height="27" rx="3.5" fill="#4f2a16"/>
+  </g>
+  <!-- The projector. -->
+  <rect x="40" y="12" width="40" height="40" rx="10" fill="none" stroke="#fb923c" stroke-width="5"/>
+  <!-- The active slide. -->
+  <rect x="46.5" y="18.5" width="27" height="27" rx="3.5" fill="#fed7aa"/>
+</svg>
