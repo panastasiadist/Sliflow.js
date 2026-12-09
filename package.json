@@ -2,7 +2,7 @@
   "name": "sliflow",
   "version": "0.1.1",
   "author": "Panagiotis (Panos) Anastasiadis",
-  "description": "Simple yet Capable Content Slider",
+  "description": "Declarative content slider driven by HTML and CSS. Adapts to media queries, resizes and text direction. Swiping, looping, indicators and timed transitions included. No dependencies.",
   "keywords": [
     "image slider",
     "content slider",

@@ -4,8 +4,8 @@ layout: home
 
 hero:
   name: "Sliflow.js"
-  text: "Simple yet Capable Content Slider"
-  tagline: An effortless, declarative means of building content sliders, driven by HTML and CSS.
+  text: "Adaptive content slider, driven by HTML and CSS"
+  tagline: Configure it with HTML attributes, style it with state classes, and let it adapt to the rest of your website.
   image:
     src: /logo.png
     alt: Sliflow.js
