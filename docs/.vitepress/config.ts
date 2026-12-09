@@ -46,6 +46,10 @@ export default defineConfig({
                         text: 'Initialization',
                         link: '/guide/initialization',
                     },
+                    {
+                        text: 'Upgrading from 0.1.1',
+                        link: '/guide/upgrading',
+                    },
                 ],
             },
             {

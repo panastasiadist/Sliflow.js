@@ -9,6 +9,23 @@
 - Sliders can be destroyed through their `destroy()` method, stopping their activity and undoing the changes they have
   made to their HTML elements.
 
+### Changed
+
+- The documented browser support now starts from 2020, instead of 2017, as the `ResizeObserver` API, which Sliflow has
+  always relied on, is required. Browsers lacking it need a polyfill loaded before Sliflow.
+- Slides are laid out edge to edge. The stylesheet gives each slide `box-sizing: border-box`, `flex-shrink: 0` and no
+  margin, and the slide length is measured from the content box of the projector, ignoring the padding and border of the
+  slider. Spacing between slides, such as a `gap` on the projector or margins on the slides, is not supported.
+- Looping sliders navigate to an absolute target (e.g. through a navigation control) the shortest way, in either
+  direction, instead of rewinding through all the slides in between.
+- Sliders get a `touch-action` style while swiping is enabled, so that the browser doesn't handle touch gestures along
+  the swipe axis itself. A vertical slider no longer scrolls the page when touched.
+- Changes to the page, such as the state classes of the slider and its slides, are applied together once per animation
+  frame, instead of immediately.
+
+See [Upgrading from 0.1.1](https://panastasiadist.github.io/Sliflow.js/guide/upgrading) for what these changes mean for
+existing sliders.
+
 ### Fixed
 
 - TypeScript types being broken for consumers of the package, due to most of the declaration files not being published
