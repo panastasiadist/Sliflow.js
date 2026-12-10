@@ -10,7 +10,6 @@ enum HtmlClass {
     FIRST = 'sliflow-first',
     LAST = 'sliflow-last',
     PROJECTOR = 'sliflow-projector',
-    STAGE = 'sliflow-stage',
     SLIDE = 'sliflow-slide',
     CURRENT = 'sliflow-current',
     SWIPING = 'sliflow-swiping',

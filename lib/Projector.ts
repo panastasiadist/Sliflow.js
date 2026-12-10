@@ -57,11 +57,6 @@ export default class Projector implements ProjectorInterface {
     private slides: Slide[] = [];
 
     /**
-     * @since 0.1.0
-     */
-    private readonly stageElement: HTMLElement;
-
-    /**
      * The number of transitions (e.g. slide switches or swipe gestures) that are currently in progress.
      *
      * @since 0.2.1
@@ -90,14 +85,6 @@ export default class Projector implements ProjectorInterface {
         }
 
         this.projectorElement = projectorElement;
-
-        let stageElement = this.projectorElement.querySelector('.sliflow-stage') as HTMLElement | null;
-
-        if (!stageElement) {
-            stageElement = projectorElement;
-        }
-
-        this.stageElement = stageElement;
 
         this.setSlides();
         this.setDimensions();
@@ -157,10 +144,6 @@ export default class Projector implements ProjectorInterface {
 
     getSlides(activeOnly = true): Slide[] {
         return activeOnly ? this.slides.filter((slide) => slide.getIsActive()) : this.slides;
-    }
-
-    getStageElement(): HTMLElement {
-        return this.stageElement;
     }
 
     project(offset: number, shift: boolean): void {
@@ -226,7 +209,7 @@ export default class Projector implements ProjectorInterface {
 
         const slides: Slide[] = [];
 
-        this.stageElement.querySelectorAll('.sliflow-slide').forEach((element) => {
+        this.projectorElement.querySelectorAll('.sliflow-slide').forEach((element) => {
             const slide = map.get(element as HTMLElement);
             slides.push(slide || new Slide(element as HTMLElement, this.scheduler));
         });

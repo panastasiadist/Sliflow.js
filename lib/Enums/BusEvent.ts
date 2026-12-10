@@ -11,7 +11,7 @@ enum BusEvent {
      */
     SLIDER_READY = 'SLIDER_READY',
     /**
-     * Elements have been added to or removed from the stage element.
+     * Elements have been added to or removed from the projector element.
      *
      * @since 0.1.0
      */

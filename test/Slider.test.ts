@@ -49,11 +49,9 @@ describe('Slider', () => {
 
         sliderElement.innerHTML = `
             <div class="${HtmlClass.PROJECTOR}">
-                <div class="${HtmlClass.STAGE}">
-                    <div class="${HtmlClass.SLIDE}"></div>
-                    <div class="${HtmlClass.SLIDE}"></div>
-                    <div class="${HtmlClass.SLIDE}"></div>
-                </div>
+                <div class="${HtmlClass.SLIDE}"></div>
+                <div class="${HtmlClass.SLIDE}"></div>
+                <div class="${HtmlClass.SLIDE}"></div>
             </div>
         `;
 

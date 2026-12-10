@@ -8,7 +8,7 @@
  * Each slide must occupy exactly the slide length computed by the library, as offsets are calculated as
  * index * slide length:
  * - border-box keeps any padding/border of the slide within that length.
- * - flex-shrink: 0 prevents the flex container (projector/stage) from shrinking the slides to fit.
+ * - flex-shrink: 0 prevents the flex container (projector) from shrinking the slides to fit.
  * - margin: 0 prevents any spacing between slides (e.g. user agent margins of elements like <figure>).
  */
 .sliflow-slide {
@@ -19,9 +19,7 @@
 }
 
 .sliflow:not([data-sliflow-orientation-mode]) .sliflow-projector,
-.sliflow:not([data-sliflow-orientation-mode]) .sliflow-stage,
-.sliflow[data-sliflow-orientation-mode="horizontal"] .sliflow-projector,
-.sliflow[data-sliflow-orientation-mode="horizontal"] .sliflow-stage {
+.sliflow[data-sliflow-orientation-mode="horizontal"] .sliflow-projector {
     height: 100%;
     display: flex;
     flex: 1;
@@ -36,8 +34,7 @@
     min-width: 0;
 }
 
-.sliflow[data-sliflow-orientation-mode="vertical"] .sliflow-projector,
-.sliflow[data-sliflow-orientation-mode="vertical"] .sliflow-stage {
+.sliflow[data-sliflow-orientation-mode="vertical"] .sliflow-projector {
     width: 100%;
 }
 

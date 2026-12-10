@@ -8,7 +8,7 @@ describe('extractForeignClasses', () => {
     const scenarios: Scenario[] = [
         [`class1 class2 ${HtmlClass.CURRENT}`, ['class1', 'class2']],
         [`${HtmlClass.READY} class1 class2 ${HtmlClass.SLIDE}`, ['class1', 'class2']],
-        [`${HtmlClass.STAGE} class1 class2 ${HtmlClass.PROJECTOR}   class3`, ['class1', 'class2', 'class3']],
+        [`${HtmlClass.SWIPING} class1 class2 ${HtmlClass.PROJECTOR}   class3`, ['class1', 'class2', 'class3']],
     ];
 
     scenarios.forEach((scenario) => {

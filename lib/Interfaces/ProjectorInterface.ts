@@ -84,14 +84,6 @@ export default interface ProjectorInterface {
     getSlides(activeOnly?: boolean): Slide[];
 
     /**
-     * Retrieves the HTML element holding the slides.
-     *
-     * @since 0.1.0
-     * @returns The stage element.
-     */
-    getStageElement(): HTMLElement;
-
-    /**
      * Directs the Projector to project an offset — either the provided value, or another resulting from shifting the
      * current offset by an amount specified by the given one.
      *

@@ -68,12 +68,10 @@ describe('Projector', () => {
         document.body.appendChild(sliderElement);
         sliderElement.innerHTML = `
             <div class="${HtmlClass.PROJECTOR}" style="width: ${PROJECTOR_WIDTH}px; height: ${PROJECTOR_HEIGHT}px">
-                <div class="${HtmlClass.STAGE}">
-                    <div class="${HtmlClass.SLIDE}"></div>
-                    <div class="${HtmlClass.SLIDE}"></div>
-                    <div class="${HtmlClass.SLIDE}"></div>
-                    <div class="${HtmlClass.SLIDE}" style="display: none"></div>
-                 </div>
+                <div class="${HtmlClass.SLIDE}"></div>
+                <div class="${HtmlClass.SLIDE}"></div>
+                <div class="${HtmlClass.SLIDE}"></div>
+                <div class="${HtmlClass.SLIDE}" style="display: none"></div>
             </div>
         `;
 
@@ -101,16 +99,6 @@ describe('Projector', () => {
                 expect(() => new Projector(mockRuntime, new Bus(), new Scheduler())).toThrow();
             },
         );
-
-        it(`should fallback to the "${HtmlClass.PROJECTOR}" element as the stage`, () => {
-            // Setup
-            sliderElement.querySelector(`.${HtmlClass.STAGE}`)?.remove();
-
-            const projector2 = new Projector(mockRuntime, new Bus(), new Scheduler());
-
-            // Execute & Verify
-            expect(projector2.getStageElement()).toBe(projector2.getProjectorElement());
-        });
 
         it.each([
             ['Horizontal', true, false],
@@ -181,12 +169,6 @@ describe('Projector', () => {
             // Verify
             expect(projector.getSlideLength()).toBe(0);
             expect(projector.getOffsetInterval()).toBe(0);
-        });
-
-        it(`should find a stage element with the class "${HtmlClass.STAGE}"`, () => {
-            // Execute & Verify
-            expect(projector.getStageElement()).toBeInstanceOf(HTMLElement);
-            expect(projector.getStageElement().classList).toContain(HtmlClass.STAGE);
         });
     });
 

@@ -8,8 +8,8 @@ describe('isClassAttributeChanged', () => {
         [false, 'class1', 'class1'],
         [true, 'class1', 'class1 class2'],
         [false, 'class1', `class1 ${HtmlClass.READY}`],
-        [true, `class1 ${HtmlClass.CURRENT} ${HtmlClass.STAGE}`, `class2 ${HtmlClass.READY}`],
-        [false, `${HtmlClass.CURRENT} ${HtmlClass.STAGE}`, `${HtmlClass.CURRENT} ${HtmlClass.STAGE}`],
+        [true, `class1 ${HtmlClass.CURRENT} ${HtmlClass.SWIPING}`, `class2 ${HtmlClass.READY}`],
+        [false, `${HtmlClass.CURRENT} ${HtmlClass.SWIPING}`, `${HtmlClass.CURRENT} ${HtmlClass.SWIPING}`],
     ])(
         "should return %s when class is changed from '%s' to '%s'",
         (isChanged: boolean, sourceClass: string, targetClass: string) => {

@@ -56,9 +56,9 @@ export default class SlideRefreshPlugin extends PluginBase {
         const observer1 = new ResizeObserver(() => this.refresh());
         observer1.observe(document.documentElement);
 
-        // Observe the stage element for any additions or removals of slides.
-        const observer2 = new MutationObserver((records) => this.handleStageMutations(records));
-        observer2.observe(this.projector.getStageElement() as Node, { childList: true });
+        // Observe the projector element for any additions or removals of slides.
+        const observer2 = new MutationObserver((records) => this.handleProjectorMutations(records));
+        observer2.observe(this.projector.getProjectorElement(), { childList: true });
 
         this.addCleanup(() => {
             observer1.disconnect();
@@ -66,6 +66,28 @@ export default class SlideRefreshPlugin extends PluginBase {
             this.elementToMutationObserver.forEach((observer) => observer.disconnect());
             this.elementToMutationObserver.clear();
         });
+    }
+
+    /**
+     * Deals with any additions or removals of slides, automatically enabling or disabling their attribute observation.
+     * Calls the Projector to consider the new or removed slides.
+     *
+     * @since 0.1.0
+     * @param records - The array of mutation records.
+     */
+    private handleProjectorMutations(records: MutationRecord[]): void {
+        const childListRecords = records.filter((record) => record.type === 'childList');
+
+        // The observation of the added or removed elements is always kept up to date, even while projecting, so that
+        // no element remains unobserved (or observed after its removal). Only the refresh itself may be deferred.
+        childListRecords.forEach((record) => {
+            Array.from(record.addedNodes).forEach((node) => this.setSlideObservation(node, true));
+            Array.from(record.removedNodes).forEach((node) => this.setSlideObservation(node, false));
+        });
+
+        this.refresh();
+
+        this.bus.notify(BusEvent.SLIDES_UPDATED);
     }
 
     /**
@@ -90,28 +112,6 @@ export default class SlideRefreshPlugin extends PluginBase {
         ) {
             this.refresh();
         }
-    }
-
-    /**
-     * Deals with any additions or removals of slides, automatically enabling or disabling their attribute observation.
-     * Calls the Projector to consider the new or removed slides.
-     *
-     * @since 0.1.0
-     * @param records - The array of mutation records.
-     */
-    private handleStageMutations(records: MutationRecord[]): void {
-        const childListRecords = records.filter((record) => record.type === 'childList');
-
-        // The observation of the added or removed elements is always kept up to date, even while projecting, so that
-        // no element remains unobserved (or observed after its removal). Only the refresh itself may be deferred.
-        childListRecords.forEach((record) => {
-            Array.from(record.addedNodes).forEach((node) => this.setSlideObservation(node, true));
-            Array.from(record.removedNodes).forEach((node) => this.setSlideObservation(node, false));
-        });
-
-        this.refresh();
-
-        this.bus.notify(BusEvent.SLIDES_UPDATED);
     }
 
     /**

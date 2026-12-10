@@ -38,6 +38,12 @@ corresponding [CSS variable](/guide/utility-classes#duration-and-easing) instead
 | **`sliflow-utility-transition-linear`**      | Nothing, as `linear` is the default.     |
 | **`sliflow-utility-transition-ease-in-out`** | `--sliflow-transition-easing: ease-in-out;`   |
 
+## The stage element
+
+A **`sliflow-stage`** element, wrapping the slides inside the projector, is no longer supported. It was never documented,
+so most sliders don't have one. If yours does, remove it and place the slides directly inside the projector. Otherwise,
+the layout breaks, and slides added to or removed from it later go unnoticed.
+
 ## Swiping and touch gestures
 
 While swiping is enabled, the slider element gets a `touch-action` style, which lets the browser handle only the

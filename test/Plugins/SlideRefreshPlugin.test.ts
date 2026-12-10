@@ -13,7 +13,7 @@ import Slide from '../../lib/Slide';
 
 describe('SlideRefreshPlugin', () => {
     let plugin: SlideRefreshPlugin;
-    let stageElement: HTMLElement;
+    let projectorElement: HTMLElement;
     let mockBundle: PluginMockBundle;
     // The slides as present in the DOM, which the Projector takes into account upon setSlides().
     const currentSlides: Slide[] = [];
@@ -52,7 +52,7 @@ describe('SlideRefreshPlugin', () => {
     }
 
     /**
-     * Creates a 'childList' mutation record for the stage element, with arbitrary added or removed nodes (e.g. text
+     * Creates a 'childList' mutation record for the projector element, with arbitrary added or removed nodes (e.g. text
      * nodes).
      */
     function createChildListRecord(addedNodes: Node[], removedNodes: Node[]): MutationRecord {
@@ -63,7 +63,7 @@ describe('SlideRefreshPlugin', () => {
         };
 
         return {
-            ...createMutationRecord('childList', stageElement),
+            ...createMutationRecord('childList', projectorElement),
             addedNodes: toNodeList(addedNodes),
             removedNodes: toNodeList(removedNodes),
         };
@@ -91,8 +91,8 @@ describe('SlideRefreshPlugin', () => {
     beforeAll(() => {
         mockBundle = createPluginMockBundle();
 
-        (mockBundle.projector.getStageElement as jest.MockedFunction<() => HTMLElement>).mockImplementation(
-            () => stageElement,
+        (mockBundle.projector.getProjectorElement as jest.MockedFunction<() => HTMLElement>).mockImplementation(
+            () => projectorElement,
         );
 
         (mockBundle.projector.getCurrentSlideIndex as jest.MockedFunction<() => number>).mockImplementation(
@@ -125,8 +125,8 @@ describe('SlideRefreshPlugin', () => {
     });
 
     beforeEach(() => {
-        stageElement = document.createElement('div');
-        stageElement.setAttribute('id', 'test');
+        projectorElement = document.createElement('div');
+        projectorElement.setAttribute('id', 'test');
 
         plugin = new SlideRefreshPlugin(
             mockBundle.runtime,
@@ -230,7 +230,7 @@ describe('SlideRefreshPlugin', () => {
             // Execute
             mockBundle.bus.notify(BusEvent.TRANSITIONING_STARTED);
             setupSlides(1, true, -1, 'append', slideElement2);
-            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
+            fireMutationObserverCallbacks(projectorElement, [createChildListRecord([slideElement2], [])]);
 
             // Verify
             expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
@@ -259,7 +259,7 @@ describe('SlideRefreshPlugin', () => {
 
             // Execute & Verify
             expect(() =>
-                fireMutationObserverCallbacks(stageElement, [
+                fireMutationObserverCallbacks(projectorElement, [
                     createChildListRecord([], [document.createElement('div')]),
                 ]),
             ).not.toThrow();
@@ -273,7 +273,7 @@ describe('SlideRefreshPlugin', () => {
 
             // Execute & Verify
             expect(() =>
-                fireMutationObserverCallbacks(stageElement, [
+                fireMutationObserverCallbacks(projectorElement, [
                     createChildListRecord([document.createTextNode(' ')], [document.createTextNode(' ')]),
                 ]),
             ).not.toThrow();
@@ -289,7 +289,7 @@ describe('SlideRefreshPlugin', () => {
             initPlugin();
 
             currentSlides.splice(1);
-            fireMutationObserverCallbacks(stageElement, [createChildListRecord([], [slideElement2])]);
+            fireMutationObserverCallbacks(projectorElement, [createChildListRecord([], [slideElement2])]);
             jest.clearAllMocks();
 
             // Execute
@@ -307,8 +307,8 @@ describe('SlideRefreshPlugin', () => {
             initPlugin();
 
             setupSlides(1, true, -1, 'append', slideElement2);
-            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
-            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement2], [])]);
+            fireMutationObserverCallbacks(projectorElement, [createChildListRecord([slideElement2], [])]);
+            fireMutationObserverCallbacks(projectorElement, [createChildListRecord([slideElement2], [])]);
             jest.clearAllMocks();
 
             // Execute
@@ -466,8 +466,8 @@ describe('SlideRefreshPlugin', () => {
 
             // By the time the mutation is fired, the last slide will have been added.
             // The addition should be detected by the plugin and projector.setSlides and projector.switch be called.
-            fireMutationObserverCallbacks(stageElement, [
-                createMutationRecord('childList', stageElement, null, slideElement2, null),
+            fireMutationObserverCallbacks(projectorElement, [
+                createMutationRecord('childList', projectorElement, null, slideElement2, null),
             ]);
 
             // Verify
@@ -494,8 +494,8 @@ describe('SlideRefreshPlugin', () => {
 
             // By the time the mutation is fired, the last slide will have been removed.
             // The removal should be detected by the plugin and projector.setSlides and projector.switch be called.
-            fireMutationObserverCallbacks(stageElement, [
-                createMutationRecord('childList', stageElement, null, null, slideElement2),
+            fireMutationObserverCallbacks(projectorElement, [
+                createMutationRecord('childList', projectorElement, null, null, slideElement2),
             ]);
 
             // Verify
@@ -600,7 +600,7 @@ describe('SlideRefreshPlugin', () => {
             plugin.destroy();
             fireSlideAttributeMutation(slideElement);
             fireResizeObserverCallbacks(document.documentElement, 500, 500);
-            fireMutationObserverCallbacks(stageElement, [createChildListRecord([slideElement], [])]);
+            fireMutationObserverCallbacks(projectorElement, [createChildListRecord([slideElement], [])]);
 
             // Verify
             expect(mockBundle.projector.setSlides).not.toHaveBeenCalled();
