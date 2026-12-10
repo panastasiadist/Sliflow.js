@@ -17,15 +17,17 @@ To act as a slide indicator, an HTML element must be marked with the
 ```html
 
 <div class="sliflow">
-    <div class="sliflow-projector">
-        <div class="sliflow-slide">
-            <!-- This is the content of the first active slide -->
-        </div>
-        <div class="sliflow-slide">
-            <!-- This is the content of the second active slide -->
-        </div>
-        <div class="sliflow-slide slide-inactive">
-            <!-- This is the content of the third (inactive) slide -->
+    <div class="sliflow-viewport">
+        <div class="sliflow-projector">
+            <div class="sliflow-slide">
+                <!-- This is the content of the first active slide -->
+            </div>
+            <div class="sliflow-slide">
+                <!-- This is the content of the second active slide -->
+            </div>
+            <div class="sliflow-slide slide-inactive">
+                <!-- This is the content of the third (inactive) slide -->
+            </div>
         </div>
     </div>
     <div class="sliflow-indicators">
@@ -45,6 +47,17 @@ To act as a slide indicator, an HTML element must be marked with the
 </div>
 ```
 
+**CSS**
+
+```css
+/* Place the indicators below the slides. */
+.sliflow {
+    flex-direction: column;
+}
+```
+
+The [Viewport](/guide/core-concepts#viewport) element keeps the slides from being shown over the indicators.
+
 **Key points:**
 
 - The first and the second indicators correspond to the same slide, the first one. This is perfectly valid as you can
@@ -63,3 +76,50 @@ The rest of the indicators will receive classes in the format of **`sliflow-curr
 This denotes whether they correspond to slides placed **N** positions **before** or **after** the currently presented
 slide, respectively.
 :::
+
+## Overlaid Indicators
+
+Indicators can also be shown over the slides, by positioning their container absolutely. As it doesn't take up any space
+of the slider, no [Viewport](/guide/core-concepts#viewport) is needed.
+
+**HTML**
+
+```html
+
+<div class="sliflow">
+    <div class="sliflow-projector">
+        <!-- Insert slides here. -->
+    </div>
+    <div class="sliflow-indicators">
+        <div data-sliflow-slide-indicator="0"></div>
+        <div data-sliflow-slide-indicator="1"></div>
+        <div data-sliflow-slide-indicator="2"></div>
+    </div>
+</div>
+```
+
+**CSS**
+
+```css
+.sliflow-indicators {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    /* Keep the indicators above the slides. */
+    z-index: 1;
+}
+
+[data-sliflow-slide-indicator] {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 50%);
+}
+
+[data-sliflow-slide-indicator].sliflow-current {
+    background: white;
+}
+```

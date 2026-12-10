@@ -28,4 +28,22 @@ describe('main.css', () => {
 
         expect(getComputedStyle(projector).transition).toBe(transition);
     });
+
+    it('should make the viewport element a window that clips the slides and takes up the available space', () => {
+        document.body.innerHTML = `
+            <div class="sliflow">
+                <div class="sliflow-viewport">
+                    <div class="sliflow-projector"></div>
+                </div>
+            </div>
+        `;
+
+        const style = getComputedStyle(document.querySelector('.sliflow-viewport')!);
+
+        expect(style.overflow).toBe('hidden');
+        expect(style.display).toBe('flex');
+        expect(style.flexGrow).toBe('1');
+        expect(style.minWidth).toBe('0');
+        expect(style.minHeight).toBe('0');
+    });
 });

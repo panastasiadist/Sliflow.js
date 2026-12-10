@@ -58,12 +58,40 @@ In vertical mode, the Slider element must have a specific height set, for exampl
 
 ## Projector
 
-The **Projector** is the HTML element directly under the Slider element, characterized by the **`sliflow-projector`**
+The **Projector** is the HTML element directly under the Slider element (or its [Viewport](#viewport)), characterized by the **`sliflow-projector`**
 class. It hosts the HTML elements that serve as container elements for various slides and serves as the viewing area
 of the slider through which the Strip (a part of which at any given time) is "projected".
 
 :::warning
 Only one Projector HTML element can exist within a Slider element.
+:::
+
+## Viewport
+
+By default, the slides are shown in the Projector, and the Slider element is the window that clips them. The optional
+**Viewport** element, characterized by the **`sliflow-viewport`** class, wraps the Projector in order to restrict that
+window to a part of the Slider, leaving the rest of it to other elements, such as navigation controls or captions.
+
+```html
+
+<div class="sliflow">
+    <button data-sliflow-navigation-target="-1">Previous</button>
+    <div class="sliflow-viewport">
+        <div class="sliflow-projector">
+            <!-- Insert slides here. -->
+        </div>
+    </div>
+    <button data-sliflow-navigation-target="+1">Next</button>
+</div>
+```
+
+The Viewport takes up the space that the other elements of the Slider leave to it. Elements are laid out beside it, as
+the Slider is a flexbox container. To lay them out above and below it instead, set `flex-direction: column` on the
+Slider.
+
+:::warning
+Without a Viewport, don't place elements that take up space next to the Projector, as the slides which are not current
+are shown over them.
 :::
 
 ## Slides

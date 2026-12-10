@@ -24,14 +24,21 @@ the control. Controls can also be added to or removed from the slider's HTML at 
 
 ## Examples
 
+The controls of these examples are placed outside the window of the slides, by wrapping the Projector in a
+[Viewport](/guide/core-concepts#viewport).
+
 ### Absolute Navigation Controls
 
 ```html
 
 <div class="sliflow">
-    <!-- Rest of the HTML content required by the slider -->
+    <div class="sliflow-viewport">
+        <div class="sliflow-projector">
+            <!-- Insert slides here. -->
+        </div>
+    </div>
     <div>
-        <button data-sliflow-navigation-target="3">Switch to the 4nd slide</button>
+        <button data-sliflow-navigation-target="3">Switch to the 4th slide</button>
     </div>
 </div>
 ```
@@ -44,16 +51,57 @@ exists.
 ```html
 
 <div class="sliflow">
-    <!-- Rest of the HTML content required by the slider -->
-    <div>
-        <button data-sliflow-navigation-target="-1">PREVIOUS</button>
-        <button data-sliflow-navigation-target="+1">NEXT</button>
+    <button data-sliflow-navigation-target="-1">PREVIOUS</button>
+    <div class="sliflow-viewport">
+        <div class="sliflow-projector">
+            <!-- Insert slides here. -->
+        </div>
     </div>
+    <button data-sliflow-navigation-target="+1">NEXT</button>
 </div>
 ```
 
 When clicked, the above controls will instruct Sliflow to navigate the user to the slide positioned before or after the 
 current slide.
+
+### Overlaid Navigation Controls
+
+Controls can also be shown over the slides, by positioning them absolutely. As they don't take up any space of the
+slider, no Viewport is needed.
+
+**HTML**
+
+```html
+
+<div class="sliflow">
+    <div class="sliflow-projector">
+        <!-- Insert slides here. -->
+    </div>
+    <button class="previous" data-sliflow-navigation-target="-1">PREVIOUS</button>
+    <button class="next" data-sliflow-navigation-target="+1">NEXT</button>
+</div>
+```
+
+**CSS**
+
+```css
+.previous,
+.next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    /* Keep the controls above the slides. */
+    z-index: 1;
+}
+
+.previous {
+    left: 10px;
+}
+
+.next {
+    right: 10px;
+}
+```
 
 :::info
 [Replay Strategies](/guide/replay-strategies) play a crucial role in the outcome of clicking a navigation control.
