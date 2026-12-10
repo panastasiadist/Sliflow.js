@@ -18,13 +18,17 @@
   "types": "dist/Sliflow.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/Sliflow.d.ts",
       "import": "./dist/sliflow.js",
-      "require": "./dist/sliflow.umd.cjs",
-      "types": "./dist/Sliflow.d.ts"
+      "require": "./dist/sliflow.umd.cjs"
     },
-    "./styles": "./dist/sliflow.css"
+    "./styles": {
+      "types": "./styles.d.ts",
+      "default": "./dist/sliflow.css"
+    }
   },
   "files": [
+    "/styles.d.ts",
     "/dist/**/*.d.ts",
     "/dist/sliflow.css",
     "/dist/sliflow.js",

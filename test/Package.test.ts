@@ -1,13 +1,14 @@
 /// <reference types="node" />
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { execFileSync, spawnSync } from 'child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 
 // Type-checks only if the package types resolve: were they "any", the expected error would not occur.
 const consumerSource = `
 import Sliflow from 'sliflow';
+import 'sliflow/styles';
 
 Sliflow.createSlider(document.body, { swipe: true });
 // @ts-expect-error An element is required.
@@ -39,6 +40,13 @@ describe('Package', () => {
         rmSync(consumer, { recursive: true, force: true });
     });
 
+    // Conditions are matched in order, so TypeScript would try the others before reaching a later "types" one.
+    it.each(['.', './styles'])('should list the "types" condition first in the "%s" export', (path: string) => {
+        const { exports } = JSON.parse(readFileSync('package.json', 'utf8'));
+
+        expect(Object.keys(exports[path])[0]).toBe('types');
+    });
+
     it.each([
         ['esnext', 'bundler'],
         ['nodenext', 'nodenext'],
@@ -53,6 +61,7 @@ describe('Package', () => {
                 lib: ['es2015', 'dom'],
                 types: [],
                 strict: true,
+                noUncheckedSideEffectImports: true,
                 noEmit: true,
                 skipLibCheck: false,
             };
