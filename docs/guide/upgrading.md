@@ -24,6 +24,20 @@ slide is measured from the content box of the projector, so any padding or borde
   slide therefore has less room than before, so check any content that has a fixed size.
 - If you set padding or a border on the slider element, check the result. The slides now fill the area inside them.
 
+## Transition utility classes
+
+The classes that set the duration or easing of **`sliflow-utility-transition`** have been removed. Set the
+corresponding [CSS variable](/guide/utility-classes#duration-and-easing) instead. The
+**`sliflow-utility-transition`** class itself is still required.
+
+| Removed class                                | Replacement                              |
+|----------------------------------------------|------------------------------------------|
+| **`sliflow-utility-transition-500`**         | `--sliflow-transition-duration: 500ms;`  |
+| **`sliflow-utility-transition-1000`**        | `--sliflow-transition-duration: 1000ms;` |
+| **`sliflow-utility-transition-2000`**        | `--sliflow-transition-duration: 2000ms;` |
+| **`sliflow-utility-transition-linear`**      | Nothing, as `linear` is the default.     |
+| **`sliflow-utility-transition-ease-in-out`** | `--sliflow-transition-easing: ease-in-out;`   |
+
 ## Swiping and touch gestures
 
 While swiping is enabled, the slider element gets a `touch-action` style, which lets the browser handle only the

@@ -62,28 +62,10 @@
     object-fit: cover;
 }
 
-/* Utility Transition Classes */
-
+/*
+ * The duration and easing of the transition can be set through the CSS variables below, on the slider or any of its
+ * ancestors.
+ */
 .sliflow-utility-transition:not(.sliflow-swiping) .sliflow-projector {
-    transition: transform 250ms linear;
-}
-
-.sliflow-utility-transition-500:not(.sliflow-swiping) .sliflow-projector {
-    transition-duration: 500ms;
-}
-
-.sliflow-utility-transition-1000:not(.sliflow-swiping) .sliflow-projector {
-    transition-duration: 1000ms;
-}
-
-.sliflow-utility-transition-2000:not(.sliflow-swiping) .sliflow-projector {
-    transition-duration: 2000ms;
-}
-
-.sliflow-utility-transition-linear:not(.sliflow-swiping) .sliflow-projector {
-    transition-timing-function: linear;
-}
-
-.sliflow-utility-transition-ease-in-out:not(.sliflow-swiping) .sliflow-projector {
-    transition-timing-function: ease-in-out;
+    transition: transform var(--sliflow-transition-duration, 250ms) var(--sliflow-transition-easing, linear);
 }

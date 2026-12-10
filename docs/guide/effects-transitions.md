@@ -27,7 +27,7 @@ The following example illustrates this:
 
 ```css
 
-.sliflow-projector:not(.sliflow-swiping) {
+.sliflow:not(.sliflow-swiping) .sliflow-projector {
     transition: transform 0.3s linear;
 }
 ```
@@ -47,6 +47,9 @@ transitions. As demonstrated in the example below, these classes are intended to
     <!-- Rest of the HTML content required by the slider -->
 </div>
 ```
+
+Their duration and easing can be set through
+[CSS variables](/guide/utility-classes#duration-and-easing).
 
 
 

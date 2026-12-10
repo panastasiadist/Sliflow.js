@@ -28,34 +28,38 @@ directly enclosed within a Slide HTML element.
 
 ## Slide Transitions
 
-### Classes
-
-| Class                                        | Duration | Easing      |
-|----------------------------------------------|----------|-------------|
-| **`sliflow-utility-transition`**             | 250ms    | linear      |
-| **`sliflow-utility-transition-500`**         | 500ms    | -           |
-| **`sliflow-utility-transition-1000`**        | 1000ms   | -           |
-| **`sliflow-utility-transition-2000`**        | 2000ms   | -           |
-| **`sliflow-utility-transition-linear`**      | -        | linear      |
-| **`sliflow-utility-transition-ease-in-out`** | -        | ease-in-out |
-
-### How to apply
+The **`sliflow-utility-transition`** class, applied to the Slider element, animates the switching of slides. The
+transition doesn't apply while the user is swiping the slider.
 
 ```html
 
-<div class="sliflow sliflow-utility-transition sliflow-utility-transition-1000">
+<div class="sliflow sliflow-utility-transition">
     <div class="sliflow-projector">
         <!-- Insert slides here. -->
-        <!-- Transitions between slides will occur smoothly using a linear, one-second effect -->
     </div>
 </div>
 ```
 
-:::warning
-The **`sliflow-utility-transition`** class must be present for the remaining transition utility classes to take effect.
-:::
+### Duration and easing
+
+The transition can be adjusted through the following CSS variables:
+
+| Variable                            | Default      | Accepts                                  |
+|-------------------------------------|--------------|------------------------------------------|
+| **`--sliflow-transition-duration`** | **`250ms`**  | Any CSS duration, e.g. `600ms` or `1s`.  |
+| **`--sliflow-transition-easing`**   | **`linear`** | Any CSS easing function, e.g. `ease-out`. |
+
+```css
+
+.sliflow {
+    --sliflow-transition-duration: 600ms;
+    --sliflow-transition-easing: ease-out;
+}
+```
+
+Like any CSS variable, they are inherited, so setting them on an element affects all sliders within it. They only take
+effect on sliders that have the **`sliflow-utility-transition`** class.
 
 :::info
 Visit the [Effects & Transitions](/guide/effects-transitions) section to learn more.
 :::
-
